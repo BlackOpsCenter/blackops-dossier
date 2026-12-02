@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, and theme.css support.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -56,7 +56,10 @@
         "command": "dossier.openPreview",
         "title": "Open in Live Preview",
         "category": "Dossier",
-        "icon": "$(book)"
+        "icon": {
+          "light": "media/dossier-light.svg",
+          "dark": "media/dossier-dark.svg"
+        }
       },
       {
         "command": "dossier.openSource",
@@ -130,7 +133,7 @@
         "dossier.tasks.addDoneDate": {
           "type": "boolean",
           "default": true,
-          "description": "Add ✅ YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
+          "description": "Add \u2705 YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
         },
         "dossier.previewFolders": {
           "type": "array",
@@ -157,6 +160,19 @@
           "type": "boolean",
           "default": true,
           "description": "Limit the width of the text, as Obsidian's 'Readable line length' does."
+        },
+        "dossier.colors": {
+          "type": "string",
+          "enum": [
+            "dossier",
+            "editor"
+          ],
+          "enumDescriptions": [
+            "The built-in BlackOps Dossier palette (light and dark).",
+            "Follow the colors of your VS Code theme."
+          ],
+          "default": "dossier",
+          "markdownDescription": "Colors for Live Preview. High-contrast themes always use the editor colors. An Obsidian `theme.css` set in `#dossier.themeFile#` still applies on top."
         },
         "dossier.newNoteFolder": {
           "type": "string",
@@ -198,5 +214,9 @@
     "typescript": "^5.9.3",
     "vitest": "^4.1.1"
   },
-  "homepage": "https://github.com/BlackOpsCenter/blackops-dossier#readme"
+  "homepage": "https://github.com/BlackOpsCenter/blackops-dossier#readme",
+  "galleryBanner": {
+    "color": "#1f1f1f",
+    "theme": "dark"
+  }
 }

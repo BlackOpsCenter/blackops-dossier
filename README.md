@@ -1,18 +1,24 @@
+<p align="center"><img src="media/icon.png" width="96" alt="BlackOps Dossier"></p>
+
 # BlackOps Dossier
 
-**Live Preview for Markdown vaults in VS Code.** Click the book icon at the top of a Markdown file and the note turns into an Obsidian-style live preview: headings, links and checkboxes render in place, and you keep typing. Every change goes straight into the `.md` file.
+**Live Preview for Markdown vaults in VS Code.** Click the BlackOps dish icon at the top of a Markdown file and the note turns into an Obsidian-style live preview: headings, links and checkboxes render in place, and you keep typing. Every change goes straight into the `.md` file.
 
 Built for notes kept in Git (an Obsidian vault, a BlackOps brain, a docs folder) when you'd rather stay in VS Code.
 
 ## What it does
 
-- **One button per note.** `Dossier: Open Live Preview` (book icon) switches the current note; `Open Source` (code icon) switches back. `Ctrl+Alt+E` / `Cmd+Alt+E` toggles. Each note remembers which way you left it.
+- **One button per note.** `Dossier: Open in Live Preview` (BlackOps dish icon) switches the current note; `Open Source` (code icon) switches back. `Ctrl+Alt+E` / `Cmd+Alt+E` toggles. Each note remembers which way you left it.
 - **Edit in place.** Markdown syntax hides until your cursor is on that line, the way Obsidian's Live Preview does. Changes are written to the file as you type and saved automatically (you can turn auto-save off).
 - **Tasks.** Click a checkbox to tick it. Ticking adds a ` ✅ YYYY-MM-DD` done date in the [Obsidian Tasks](https://publish.obsidian.md/tasks/) format, unticking removes it. Due 📅, scheduled ⏳, start 🛫, created ➕ and done ✅ dates show as small chips, and overdue due dates turn red.
 - **Wiki links.** `[[Note]]`, `[[Note#Heading]]`, `[[Note|label]]` and `![[image.png]]`. Links resolve by frontmatter `title`, then `aliases`, then file name, ignoring case; when two notes share a name the nearer one wins. Missing links are dimmed, and clicking one offers to create the note. Hover a link to see the start of the note. Typing `[[` suggests notes.
 - **The rest of Obsidian's look.** Frontmatter as a Properties panel, callouts (`> [!tip]`), tables, highlights (`==text==`), `#tags`, code blocks, images.
 - **Works in the plain text editor too.** Wiki links are clickable, hoverable and auto-completed there, so nothing breaks when Live Preview is off.
 - **Undo is VS Code's.** `Ctrl/Cmd+Z` undoes on the file itself, so it lines up with the text editor and Git.
+
+## Look
+
+Out of the box the preview uses the BlackOps Dossier palette, light or dark to match VS Code, with a purple accent. Set `dossier.colors` to `editor` to use your VS Code theme's colors instead, or load an Obsidian theme as below.
 
 ## Obsidian themes
 
@@ -36,6 +42,7 @@ Themes only style the Live Preview of Markdown files, never the rest of VS Code.
 | `dossier.themeFile` | `""` | Path to an Obsidian `theme.css`. |
 | `dossier.cssSnippets` | `[]` | Paths to extra CSS snippets. |
 | `dossier.readableLineLength` | `true` | Keep lines to a readable width, like Obsidian. |
+| `dossier.colors` | `dossier` | `dossier` uses the built-in BlackOps Dossier palette in light and dark; `editor` follows your VS Code theme. High-contrast themes always use the editor colors. |
 | `dossier.newNoteFolder` | `sameAsCurrent` | Where a note made from a missing link goes (`sameAsCurrent` or `workspaceRoot`). |
 
 New notes made from links are named in lowercase with hyphens (`hosting-choice.md`) and get the link text as their `title`.
