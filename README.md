@@ -54,6 +54,7 @@ npm install
 npm run build      # bundles dist/extension.js and dist/webview.js
 npm test           # 35 tests: parsing, link resolution, the editor in jsdom, and file syncing against a mocked VS Code
 npm run package    # makes vaultline-<version>.vsix
+npm run demo       # demo.html: the real editor in a plain page, with a stand-in for VS Code
 ```
 
 Press `F5` in VS Code to run it in an Extension Development Host. To install a build, run `Extensions: Install from VSIX…`.

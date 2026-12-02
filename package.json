@@ -177,7 +177,8 @@
     "test": "vitest run",
     "package": "npm run build:prod && vsce package --no-dependencies",
     "vscode:prepublish": "npm run build:prod",
-    "build:prod": "node scripts/build.mjs --production"
+    "build:prod": "node scripts/build.mjs --production",
+    "demo": "npm run build:prod && node scripts/demo.mjs demo.html"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",

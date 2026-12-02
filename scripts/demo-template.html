@@ -1,0 +1,236 @@
+<title>Vaultline Live Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a product demo, shown as the real thing
+   IDEA a VS Code window with the note open in Live Preview, and the file on disk beside it
+   PICTURE the working editor itself; the raw file updates as you tick and type
+   COLOUR VS Code neutrals (white / #1f1f1f), Obsidian purple accent, amber flash for changed lines
+   TYPE system UI sans (VS Code's own), monospace for the file
+   LAYOUT laptop: explorer | editor | file on disk; phone: note chips, editor, file below */
+/*VAULTLINE_CSS*/
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f8,#141414);--ink:light-dark(#1b1b1f,#e6e6e6);--muted:light-dark(#5f6068,#a0a0a8);--win:light-dark(#ffffff,#1f1f1f);--side:light-dark(#f3f3f3,#181818);--line:light-dark(#e3e3e6,#2c2c2e);--tab:light-dark(#ffffff,#1f1f1f);--accent:#8a5cf5;--hot:light-dark(#fff1b8,#4a3d0f);
+--vscode-editor-background:var(--win);--vscode-editor-foreground:var(--ink);--vscode-descriptionForeground:var(--muted);--vscode-disabledForeground:light-dark(#9a9aa2,#6b6b72);--vscode-editor-selectionBackground:light-dark(#d9ccff,#463a6b);--vscode-editorWidget-background:var(--side);--vscode-editorWidget-border:var(--line);--vscode-input-background:var(--win);--vscode-editor-font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--vscode-font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--vscode-errorForeground:light-dark(#d1242f,#f47067)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:auto}
+body{background:var(--bg)!important;color:var(--ink);font:15px/1.5 var(--vscode-font-family);overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px) 16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:18px}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:750}
+.lede{margin:0;max-width:60ch;color:var(--muted);font-size:16px}
+.try{margin:0;font-size:14px;color:var(--muted);max-width:34ch}
+.try b{color:var(--ink);font-weight:600}
+.win{display:grid;grid-template-columns:190px minmax(0,1fr) minmax(0,330px);background:var(--win);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.side{background:var(--side);border-right:1px solid var(--line);padding:10px 0;font-size:13px}
+.side h2,.disk h2{font-size:11px;font-weight:600;color:var(--muted);margin:0 14px 6px;letter-spacing:.02em}
+.files{list-style:none;margin:0;padding:0}
+.files button{all:unset;display:block;width:100%;padding:3px 14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.files button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.files button[aria-current=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
+.files .dir{color:var(--muted);padding:6px 14px 2px;font-size:12px}
+.main{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.tabs{display:flex;align-items:center;justify-content:space-between;background:var(--side);border-bottom:1px solid var(--line);height:38px}
+.tab{height:100%;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--tab);border-right:1px solid var(--line);font-size:13px;border-top:2px solid var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:2px;padding-right:6px}
+.icon{all:unset;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:5px;cursor:pointer;color:var(--ink);font-size:12px}
+.icon:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.icon:focus-visible{outline:2px solid var(--accent)}
+.icon svg{width:16px;height:16px}
+.pane{position:relative;height:clamp(460px,64vh,620px)}
+.pane .workspace-leaf-content,.pane textarea{position:absolute;inset:0}
+.pane .cm-scroller{padding:20px 28px 60px!important}
+.pane textarea{width:100%;height:100%;border:0;resize:none;padding:20px 28px;font:13.5px/1.6 var(--vscode-editor-font-family);background:var(--win);color:var(--ink);outline:none}
+.status{display:flex;gap:16px;justify-content:flex-end;align-items:center;height:24px;padding:0 12px;font-size:12px;background:var(--accent);color:#fff}
+.disk{display:flex;flex-direction:column;background:var(--side)}
+.disk h2{margin-top:12px}
+.path{margin:0 14px 8px;font:12px var(--vscode-editor-font-family);color:var(--muted);overflow-wrap:anywhere}
+.raw{flex:1;overflow:auto;font:12px/1.65 var(--vscode-editor-font-family);padding:4px 0 16px;max-height:clamp(420px,60vh,580px)}
+.raw div{display:grid;grid-template-columns:2.6em 1fr;padding-right:12px;transition:background 1.2s}
+.raw span{color:var(--muted);text-align:right;padding-right:10px;user-select:none}
+.raw code{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.raw .hot{background:var(--hot);transition:none}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--win);padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(90vw,520px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.foot{font-size:13px;color:var(--muted);margin:14px 0 0}
+.chips{display:none}
+@media(max-width:1000px){.win{grid-template-columns:minmax(0,1fr)}.side{display:none}.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--side)}.chips button{all:unset;cursor:pointer;font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}.chips button[aria-current=true]{border-color:var(--accent);color:var(--accent)}.main{border-right:0;border-bottom:1px solid var(--line)}.raw{max-height:340px}}
+@media(max-width:600px){.pane .cm-scroller{padding:14px 14px 40px!important}.pane{height:520px}.acts .lbl{display:none}}
+@media(prefers-reduced-motion:reduce){.raw div{transition:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Vaultline</h1>
+      <p class="lede">Obsidian-style Live Preview for Markdown in VS Code. The note renders as you write it, and every change lands in the .md file.</p>
+    </div>
+    <p class="try"><b>Try it:</b> tick a task, click Jane Doe or the missing Hosting choice, type anywhere, or flip to source with the code button.</p>
+  </div>
+
+  <div class="win">
+    <nav class="side" aria-label="Notes"><h2>VAULT</h2><ul class="files" id="files"></ul></nav>
+    <div class="main">
+      <div class="chips" id="chips"></div>
+      <div class="tabs">
+        <div class="tab" id="tabname">daily-note-2026-12-01.md</div>
+        <div class="acts">
+          <button class="icon" id="toggle" type="button"></button>
+        </div>
+      </div>
+      <div class="pane" id="pane">
+        <div class="workspace-leaf-content" data-type="markdown"><div class="view-content"><div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="editor"></div></div></div>
+        <textarea id="source" hidden spellcheck="false" aria-label="Markdown source"></textarea>
+      </div>
+      <div class="status"><span id="mode">Live Preview</span><span>Markdown</span><span id="saved">Saved</span></div>
+    </div>
+    <aside class="disk" aria-label="File on disk"><h2>ON DISK</h2><p class="path" id="path"></p><div class="raw" id="raw"></div></aside>
+  </div>
+  <p class="foot">Sample notes. This page runs the extension's real editor with a stand-in for VS Code, so nothing is saved anywhere.</p>
+</div></section>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const files = /*VAULT_FILES*/null;
+let current = 'daily/daily-note-2026-12-01.md';
+let mode = 'preview';
+const $ = (id) => document.getElementById(id);
+const BOOK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 2.5h4a1.5 1.5 0 0 1 1.5 1.5v9.5a1 1 0 0 0-1-1h-4.5zM13.5 2.5h-4A1.5 1.5 0 0 0 8 4v9.5a1 1 0 0 1 1-1h4.5z"/></svg>';
+const CODE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4"/></svg>';
+
+function meta(path) {
+  const text = files[path];
+  const fm = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  const y = fm ? fm[1] : '';
+  const title = (/^title:\s*(.+)$/m.exec(y) || [])[1];
+  let aliases = [];
+  const inl = /^aliases:\s*\[(.*)\]$/m.exec(y);
+  if (inl) aliases = inl[1].split(',').map((s) => s.trim()).filter(Boolean);
+  const blk = /^aliases:\s*\n((?:\s+-\s+.+\n?)+)/m.exec(y);
+  if (blk) aliases = blk[1].split('\n').map((s) => s.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
+  const body = text.slice(fm ? fm[0].length : 0).replace(/^#+\s+/gm, '').replace(/[*_`>]|\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
+  return { path, title, aliases, excerpt: body.slice(0, 200) };
+}
+const notes = () => Object.keys(files).map(meta);
+
+function toWebview(m) { window.dispatchEvent(new MessageEvent('message', { data: m })); }
+function view() { return window.vaultline && window.vaultline.view; }
+
+function sendInit() {
+  toWebview({ type: 'init', text: files[current], eol: '\n', settings: { addDoneDate: true, readableLineLength: true }, notes: notes(), docPath: current, css: '', cursor: { line: files[current].split('\n').length - 1, ch: 0 } });
+  const v = view();
+  if (v) { v.dispatch({ selection: { anchor: v.state.doc.length } }); v.scrollDOM.scrollTop = 0; }
+}
+
+let savedTimer;
+function setFile(text) {
+  const before = files[current].split('\n');
+  files[current] = text;
+  renderDisk(before);
+  $('saved').textContent = 'Saving…';
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => ($('saved').textContent = 'Saved'), 400);
+}
+
+function applyEdit(changes) {
+  let text = files[current];
+  const lines = text.split('\n');
+  const off = (p) => { let o = 0; for (let i = 0; i < p.line; i++) o += lines[i].length + 1; return o + p.ch; };
+  const spans = changes.map((c) => ({ a: off(c.from), b: off(c.to), s: c.insert })).sort((x, y) => y.a - x.a);
+  for (const c of spans) text = text.slice(0, c.a) + c.s + text.slice(c.b);
+  setFile(text);
+}
+
+function follow(target) {
+  const key = target.trim().toLowerCase();
+  const all = notes();
+  const hit = all.find((n) => (n.title || '').toLowerCase() === key) || all.find((n) => n.aliases.some((a) => a.toLowerCase() === key)) || all.find((n) => n.path.split('/').pop().replace(/\.md$/, '') === key);
+  if (hit) open(hit.path);
+  else toast(`There's no note called "${target}" yet. In VS Code, Vaultline offers to create ${target.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md for it.`);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 4200);
+}
+
+window.acquireVsCodeApi = () => ({
+  getState() {}, setState() {},
+  postMessage(m) {
+    queueMicrotask(() => {
+      if (m.type === 'ready') sendInit();
+      else if (m.type === 'edit') applyEdit(m.changes);
+      else if (m.type === 'openLink') follow(m.target);
+      else if (m.type === 'openHref') toast(`Opens ${m.href}`);
+      else if (m.type === 'resolveImage') toWebview({ type: 'image', id: m.id, src: null });
+    });
+  },
+});
+
+function renderDisk(before) {
+  const lines = files[current].split('\n');
+  $('path').textContent = current;
+  $('raw').innerHTML = lines.map((l, i) => `<div${before && before[i] !== l ? ' class="hot"' : ''}><span>${i + 1}</span><code></code></div>`).join('');
+  [...$('raw').querySelectorAll('code')].forEach((c, i) => (c.textContent = lines[i] || ' '));
+  requestAnimationFrame(() => requestAnimationFrame(() => $('raw').querySelectorAll('.hot').forEach((d) => d.classList.remove('hot'))));
+}
+
+function renderFiles() {
+  const paths = Object.keys(files).sort((a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b));
+  let dir = null;
+  $('files').innerHTML = paths.map((p) => {
+    const d = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+    const head = d !== dir ? ((dir = d), d ? `<li class="dir">${d}/</li>` : '') : '';
+    return `${head}<li><button type="button" data-p="${p}" aria-current="${p === current}">${p.split('/').pop()}</button></li>`;
+  }).join('');
+  $('chips').innerHTML = paths.map((p) => `<button type="button" data-p="${p}" aria-current="${p === current}">${p.split('/').pop().replace(/\.md$/, '')}</button>`).join('');
+  $('tabname').textContent = current.split('/').pop();
+}
+
+function open(path) {
+  current = path;
+  renderFiles();
+  renderDisk();
+  if (mode === 'source') $('source').value = files[current];
+  sendInit();
+}
+
+function setMode(m) {
+  mode = m;
+  const src = m === 'source';
+  $('source').hidden = !src;
+  document.querySelector('.pane .workspace-leaf-content').hidden = src;
+  if (src) $('source').value = files[current];
+  else { toWebview({ type: 'update', text: files[current], ackSeq: 1e9 }); view() && view().requestMeasure(); }
+  $('mode').textContent = src ? 'Source' : 'Live Preview';
+  $('toggle').innerHTML = src ? `${BOOK}<span class="lbl">Open Live Preview</span>` : `${CODE}<span class="lbl">Open source</span>`;
+  $('toggle').title = src ? 'Vaultline: Open Live Preview (Ctrl+Alt+E)' : 'Vaultline: Open Source (Ctrl+Alt+E)';
+}
+
+$('source').addEventListener('input', (e) => setFile(e.target.value));
+$('toggle').addEventListener('click', () => setMode(mode === 'preview' ? 'source' : 'preview'));
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) open(b.dataset.p); });
+
+function syncTheme() {
+  const t = document.documentElement.dataset.theme;
+  const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.body.classList.toggle('vscode-dark', dark);
+  document.body.classList.toggle('vscode-light', !dark);
+}
+syncTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+renderFiles();
+renderDisk();
+setMode('preview');
+}
+</script>
+<script>
+/*VAULTLINE_BUNDLE*/
+</script>
+<script>scrollTo(0, 0);</script>
