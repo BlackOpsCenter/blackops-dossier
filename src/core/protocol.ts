@@ -15,6 +15,8 @@ export interface EditChange {
 export interface PreviewSettings {
   addDoneDate: boolean;
   readableLineLength: boolean;
+  /** 'dossier' uses the built-in BlackOps Dossier palette; 'editor' follows VS Code's colors. */
+  colors: 'dossier' | 'editor';
 }
 
 export type HostMessage =

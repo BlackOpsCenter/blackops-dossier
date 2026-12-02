@@ -3,6 +3,62 @@
  * Obsidian theme.css or CSS snippet can restyle the preview. Variables sit on
  * body so a theme's `.theme-dark` / `.theme-light` rules win over them.
  */
+
+/*
+ * BlackOps Dossier palette: the default look. It sets the VS Code color
+ * variables inside this view only, so everything below reads the same names
+ * whichever palette is on. dossier.colors = "editor" drops the class and the
+ * view follows the VS Code theme. High-contrast themes are left alone.
+ */
+body.dossier-palette.vscode-light {
+  --vscode-editor-background: #ffffff;
+  --vscode-editor-foreground: #1b1b1f;
+  --vscode-descriptionForeground: #5f6068;
+  --vscode-disabledForeground: #9a9aa2;
+  --vscode-errorForeground: #d1242f;
+  --vscode-editor-selectionBackground: #d9ccff;
+  --vscode-sideBar-background: #f3f3f3;
+  --vscode-editorWidget-background: #f3f3f3;
+  --vscode-editorWidget-foreground: #1b1b1f;
+  --vscode-editorWidget-border: #e3e3e6;
+  --vscode-editorSuggestWidget-background: #f3f3f3;
+  --vscode-editorSuggestWidget-foreground: #1b1b1f;
+  --vscode-editorSuggestWidget-border: #e3e3e6;
+  --vscode-editorSuggestWidget-selectedBackground: #d9ccff;
+  --vscode-editorSuggestWidget-selectedForeground: #1b1b1f;
+  --vscode-input-background: #ffffff;
+  --vscode-input-border: #e3e3e6;
+}
+body.dossier-palette.vscode-dark {
+  --vscode-editor-background: #1f1f1f;
+  --vscode-editor-foreground: #e6e6e6;
+  --vscode-descriptionForeground: #a0a0a8;
+  --vscode-disabledForeground: #6b6b72;
+  --vscode-errorForeground: #f47067;
+  --vscode-editor-selectionBackground: #463a6b;
+  --vscode-sideBar-background: #181818;
+  --vscode-editorWidget-background: #181818;
+  --vscode-editorWidget-foreground: #e6e6e6;
+  --vscode-editorWidget-border: #2c2c2e;
+  --vscode-editorSuggestWidget-background: #181818;
+  --vscode-editorSuggestWidget-foreground: #e6e6e6;
+  --vscode-editorSuggestWidget-border: #2c2c2e;
+  --vscode-editorSuggestWidget-selectedBackground: #463a6b;
+  --vscode-editorSuggestWidget-selectedForeground: #e6e6e6;
+  --vscode-input-background: #1f1f1f;
+  --vscode-input-border: #2c2c2e;
+}
+body.dossier-palette.vscode-light,
+body.dossier-palette.vscode-dark {
+  --vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vscode-editor-font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --vscode-debugTokenExpression-name: #c678dd;
+  --vscode-debugTokenExpression-string: #98c379;
+  --vscode-debugTokenExpression-number: #d19a66;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+}
+
 body {
   --font-text-theme: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Ubuntu, sans-serif);
   --font-text: var(--font-text-override, var(--font-text-theme));

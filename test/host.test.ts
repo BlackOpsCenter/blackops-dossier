@@ -10,7 +10,7 @@ function setup(text: string, eol = EndOfLine.LF) {
   docs.set(uri.toString(), doc);
   const fromWebview = new vscode.EventEmitter<WebviewMessage>();
   const posted: HostMessage[] = [];
-  const panel = {
+  const panel: any = {
     active: true,
     webview: {
       options: {},
@@ -28,7 +28,7 @@ function setup(text: string, eol = EndOfLine.LF) {
   const provider = new LivePreviewProvider(context as any, vault as any, {} as any);
   void provider.resolveCustomTextEditor(doc as any, panel as any);
   const send = (m: WebviewMessage) => fromWebview.fire(m);
-  return { doc, posted, send, provider };
+  return { doc, posted, send, provider, panel };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 30));
@@ -41,6 +41,13 @@ describe('Live Preview host', () => {
     const html = (provider as any).html({ cspSource: 'vscode-resource:', asWebviewUri: (u: unknown) => u });
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/https?:/);
+    expect(html).toContain('dossier-palette');
+  });
+
+  it('shows the BlackOps mark on the preview tab', () => {
+    const { panel } = setup('# Hi\n');
+    expect(String(panel.iconPath.dark)).toContain('media/dossier-dark.svg');
+    expect(String(panel.iconPath.light)).toContain('media/dossier-light.svg');
   });
 
   it('writes an edit to the file and saves it', async () => {

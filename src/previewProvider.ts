@@ -51,6 +51,10 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist'), vscode.Uri.joinPath(this.context.extensionUri, 'media'), ...folders, vscode.Uri.joinPath(document.uri, '..')],
     };
+    panel.iconPath = {
+      light: vscode.Uri.joinPath(this.context.extensionUri, 'media', 'dossier-light.svg'),
+      dark: vscode.Uri.joinPath(this.context.extensionUri, 'media', 'dossier-dark.svg'),
+    };
     webview.html = this.html(webview);
 
     const post = (m: HostMessage) => void webview.postMessage(m);
@@ -184,7 +188,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
 <link href="${style}" rel="stylesheet">
 <title>Live Preview</title>
 </head>
-<body class="dossier">
+<body class="dossier${settings().colors === 'editor' ? '' : ' dossier-palette'}">
 <div class="workspace-leaf-content" data-type="markdown">
   <div class="view-content">
     <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="editor"></div>
@@ -201,6 +205,7 @@ export function settings(): PreviewSettings {
   return {
     addDoneDate: cfg.get<boolean>('tasks.addDoneDate', true),
     readableLineLength: cfg.get<boolean>('readableLineLength', true),
+    colors: cfg.get<string>('colors', 'dossier') === 'editor' ? 'editor' : 'dossier',
   };
 }
 

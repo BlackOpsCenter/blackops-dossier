@@ -27,7 +27,7 @@ const post = (m: WebviewMessage) => vscode.postMessage(m);
 const Remote = Annotation.define<boolean>();
 let view: EditorView | null = null;
 let index = new NoteIndex();
-let settings: PreviewSettings = { addDoneDate: true, readableLineLength: true };
+let settings: PreviewSettings = { addDoneDate: true, readableLineLength: true, colors: 'dossier' };
 let docPath = '';
 let eol = '\n';
 let seq = 0;
@@ -206,6 +206,7 @@ function applyCss(css: string) {
 function applySettings(s: PreviewSettings) {
   settings = s;
   document.querySelector('.markdown-source-view')?.classList.toggle('is-readable-line-width', s.readableLineLength);
+  document.body.classList.toggle('dossier-palette', s.colors !== 'editor');
 }
 
 /** Obsidian themes key off body.theme-dark / body.theme-light. Follow VS Code's theme kind. */

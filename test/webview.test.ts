@@ -33,7 +33,7 @@ function send(msg: HostMessage) {
 }
 
 function init(text: string, eol = '\n') {
-  send({ type: 'init', text, eol, settings: { addDoneDate: true, readableLineLength: true }, notes, docPath: 'daily/today.md', css: '', cursor: { line: 12, ch: 0 } });
+  send({ type: 'init', text, eol, settings: { addDoneDate: true, readableLineLength: true, colors: 'dossier' }, notes, docPath: 'daily/today.md', css: '', cursor: { line: 12, ch: 0 } });
 }
 
 beforeAll(async () => {
@@ -123,5 +123,13 @@ describe('live preview webview', () => {
     view().dispatch({ changes: { from: 1, insert: '\nnew' } });
     const edit = sent.find((m) => m.type === 'edit') as Extract<WebviewMessage, { type: 'edit' }>;
     expect(edit.changes[0]).toEqual({ from: { line: 0, ch: 1 }, to: { line: 0, ch: 1 }, insert: '\r\nnew' });
+  });
+  it('uses the BlackOps Dossier palette unless colors is set to editor', () => {
+    init(NOTE);
+    expect(document.body.classList.contains('dossier-palette')).toBe(true);
+    send({ type: 'settings', settings: { addDoneDate: true, readableLineLength: true, colors: 'editor' } } as HostMessage);
+    expect(document.body.classList.contains('dossier-palette')).toBe(false);
+    init(NOTE);
+    expect(document.body.classList.contains('dossier-palette')).toBe(true);
   });
 });
