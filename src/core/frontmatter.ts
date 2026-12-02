@@ -1,5 +1,5 @@
 /**
- * Minimal frontmatter reader. Vaultline only needs a note's `title` and
+ * Minimal frontmatter reader. Dossier only needs a note's `title` and
  * `aliases` (Obsidian and the BlackOps brain format both use them), so this
  * reads those two keys from a YAML block without pulling in a YAML library.
  */

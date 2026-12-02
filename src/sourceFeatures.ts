@@ -16,7 +16,7 @@ export function registerSourceFeatures(context: vscode.ExtensionContext, vault: 
           const end = start + (l.target.length ? text.slice(start, l.to - 2).indexOf(l.target) + l.target.length : 0);
           const range = new vscode.Range(doc.positionAt(start), doc.positionAt(Math.max(end, start + 1)));
           const args = encodeURIComponent(JSON.stringify([l.target, l.subpath ?? null, doc.uri.toString()]));
-          const link = new vscode.DocumentLink(range, vscode.Uri.parse(`command:vaultline.followLink?${args}`));
+          const link = new vscode.DocumentLink(range, vscode.Uri.parse(`command:dossier.followLink?${args}`));
           const res = l.target ? vault.index.resolve(l.target, vault.pathOf(doc.uri)) : null;
           link.tooltip = res ? `Open ${res.note.path}` : l.target ? `Create "${l.target}"` : 'Go to heading';
           links.push(link);

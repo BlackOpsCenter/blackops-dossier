@@ -1,6 +1,6 @@
 {
-  "name": "vaultline",
-  "displayName": "Vaultline: Live Preview for Markdown Vaults",
+  "name": "blackops-dossier",
+  "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, and theme.css support.",
   "version": "0.1.0",
   "publisher": "blackopscenter",
@@ -8,10 +8,10 @@
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/BlackOpsCenter/vaultline"
+    "url": "https://github.com/BlackOpsCenter/blackops-dossier"
   },
   "bugs": {
-    "url": "https://github.com/BlackOpsCenter/vaultline/issues"
+    "url": "https://github.com/BlackOpsCenter/blackops-dossier/issues"
   },
   "engines": {
     "vscode": "^1.90.0"
@@ -38,8 +38,8 @@
   "contributes": {
     "customEditors": [
       {
-        "viewType": "vaultline.preview",
-        "displayName": "Vaultline Live Preview",
+        "viewType": "dossier.preview",
+        "displayName": "Dossier Live Preview",
         "selector": [
           {
             "filenamePattern": "*.md"
@@ -53,86 +53,86 @@
     ],
     "commands": [
       {
-        "command": "vaultline.openPreview",
+        "command": "dossier.openPreview",
         "title": "Open in Live Preview",
-        "category": "Vaultline",
+        "category": "Dossier",
         "icon": "$(book)"
       },
       {
-        "command": "vaultline.openSource",
+        "command": "dossier.openSource",
         "title": "Open as Markdown Source",
-        "category": "Vaultline",
+        "category": "Dossier",
         "icon": "$(code)"
       },
       {
-        "command": "vaultline.reloadTheme",
+        "command": "dossier.reloadTheme",
         "title": "Reload Theme",
-        "category": "Vaultline"
+        "category": "Dossier"
       },
       {
-        "command": "vaultline.reindex",
+        "command": "dossier.reindex",
         "title": "Rebuild Note Index",
-        "category": "Vaultline"
+        "category": "Dossier"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "vaultline.openPreview",
+          "command": "dossier.openPreview",
           "when": "resourceLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
           "group": "navigation@-10"
         },
         {
-          "command": "vaultline.openSource",
-          "when": "activeCustomEditorId == vaultline.preview",
+          "command": "dossier.openSource",
+          "when": "activeCustomEditorId == dossier.preview",
           "group": "navigation@-10"
         }
       ],
       "commandPalette": [
         {
-          "command": "vaultline.openPreview",
+          "command": "dossier.openPreview",
           "when": "resourceLangId == markdown"
         },
         {
-          "command": "vaultline.openSource",
-          "when": "activeCustomEditorId == vaultline.preview"
+          "command": "dossier.openSource",
+          "when": "activeCustomEditorId == dossier.preview"
         }
       ]
     },
     "keybindings": [
       {
-        "command": "vaultline.openPreview",
+        "command": "dossier.openPreview",
         "key": "ctrl+alt+e",
         "mac": "cmd+alt+e",
         "when": "editorLangId == markdown && editorTextFocus"
       },
       {
-        "command": "vaultline.openSource",
+        "command": "dossier.openSource",
         "key": "ctrl+alt+e",
         "mac": "cmd+alt+e",
-        "when": "activeCustomEditorId == vaultline.preview"
+        "when": "activeCustomEditorId == dossier.preview"
       }
     ],
     "configuration": {
-      "title": "Vaultline",
+      "title": "Dossier",
       "properties": {
-        "vaultline.autoSave": {
+        "dossier.autoSave": {
           "type": "boolean",
           "default": true,
           "description": "Save the file to disk right after each change made in Live Preview."
         },
-        "vaultline.autoSaveDelay": {
+        "dossier.autoSaveDelay": {
           "type": "number",
           "default": 400,
           "minimum": 0,
-          "description": "Milliseconds to wait after the last change before saving (when vaultline.autoSave is on)."
+          "description": "Milliseconds to wait after the last change before saving (when dossier.autoSave is on)."
         },
-        "vaultline.tasks.addDoneDate": {
+        "dossier.tasks.addDoneDate": {
           "type": "boolean",
           "default": true,
           "description": "Add ✅ YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
         },
-        "vaultline.previewFolders": {
+        "dossier.previewFolders": {
           "type": "array",
           "items": {
             "type": "string"
@@ -140,12 +140,12 @@
           "default": [],
           "markdownDescription": "Glob patterns of notes that always open in Live Preview, for example `**/daily/**`. Notes you switch by hand are remembered either way."
         },
-        "vaultline.themeFile": {
+        "dossier.themeFile": {
           "type": "string",
           "default": "",
           "markdownDescription": "Path to an Obsidian community theme's `theme.css` (absolute, `~/`, or relative to the workspace). Applied only inside Live Preview."
         },
-        "vaultline.cssSnippets": {
+        "dossier.cssSnippets": {
           "type": "array",
           "items": {
             "type": "string"
@@ -153,12 +153,12 @@
           "default": [],
           "description": "Extra CSS files loaded after the theme, like Obsidian CSS snippets."
         },
-        "vaultline.readableLineLength": {
+        "dossier.readableLineLength": {
           "type": "boolean",
           "default": true,
           "description": "Limit the width of the text, as Obsidian's 'Readable line length' does."
         },
-        "vaultline.newNoteFolder": {
+        "dossier.newNoteFolder": {
           "type": "string",
           "enum": [
             "sameAsCurrent",
@@ -197,5 +197,6 @@
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.1"
-  }
+  },
+  "homepage": "https://github.com/BlackOpsCenter/blackops-dossier#readme"
 }

@@ -44,7 +44,7 @@ beforeAll(async () => {
   (globalThis as any).acquireVsCodeApi = () => ({ postMessage: (m: WebviewMessage) => sent.push(m), getState: () => null, setState: () => {} });
   document.body.innerHTML = '<div class="markdown-source-view" id="editor"></div>';
   await import('../src/webview/main');
-  view = () => (window as any).vaultline.view as EditorView;
+  view = () => (window as any).dossier.view as EditorView;
 });
 
 beforeEach(() => {

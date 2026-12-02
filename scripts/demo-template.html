@@ -1,4 +1,4 @@
-<title>Vaultline Live Preview</title>
+<title>Dossier Live Preview</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* VOICE work: a product demo, shown as the real thing
@@ -7,7 +7,7 @@
    COLOUR VS Code neutrals (white / #1f1f1f), Obsidian purple accent, amber flash for changed lines
    TYPE system UI sans (VS Code's own), monospace for the file
    LAYOUT laptop: explorer | editor | file on disk; phone: note chips, editor, file below */
-/*VAULTLINE_CSS*/
+/*DOSSIER_CSS*/
 :root{color-scheme:light dark;--bg:light-dark(#f7f7f8,#141414);--ink:light-dark(#1b1b1f,#e6e6e6);--muted:light-dark(#5f6068,#a0a0a8);--win:light-dark(#ffffff,#1f1f1f);--side:light-dark(#f3f3f3,#181818);--line:light-dark(#e3e3e6,#2c2c2e);--tab:light-dark(#ffffff,#1f1f1f);--accent:#8a5cf5;--hot:light-dark(#fff1b8,#4a3d0f);
 --vscode-editor-background:var(--win);--vscode-editor-foreground:var(--ink);--vscode-descriptionForeground:var(--muted);--vscode-disabledForeground:light-dark(#9a9aa2,#6b6b72);--vscode-editor-selectionBackground:light-dark(#d9ccff,#463a6b);--vscode-editorWidget-background:var(--side);--vscode-editorWidget-border:var(--line);--vscode-input-background:var(--win);--vscode-editor-font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--vscode-font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--vscode-errorForeground:light-dark(#d1242f,#f47067)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -61,7 +61,7 @@ h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margi
 <section class="band"><div class="wrap">
   <div class="head">
     <div>
-      <h1>Vaultline</h1>
+      <h1>Dossier</h1>
       <p class="lede">Obsidian-style Live Preview for Markdown in VS Code. The note renders as you write it, and every change lands in the .md file.</p>
     </div>
     <p class="try"><b>Try it:</b> tick a task, click Jane Doe or the missing Hosting choice, type anywhere, or flip to source with the code button.</p>
@@ -114,7 +114,7 @@ function meta(path) {
 const notes = () => Object.keys(files).map(meta);
 
 function toWebview(m) { window.dispatchEvent(new MessageEvent('message', { data: m })); }
-function view() { return window.vaultline && window.vaultline.view; }
+function view() { return window.dossier && window.dossier.view; }
 
 function sendInit() {
   toWebview({ type: 'init', text: files[current], eol: '\n', settings: { addDoneDate: true, readableLineLength: true }, notes: notes(), docPath: current, css: '', cursor: { line: files[current].split('\n').length - 1, ch: 0 } });
@@ -146,7 +146,7 @@ function follow(target) {
   const all = notes();
   const hit = all.find((n) => (n.title || '').toLowerCase() === key) || all.find((n) => n.aliases.some((a) => a.toLowerCase() === key)) || all.find((n) => n.path.split('/').pop().replace(/\.md$/, '') === key);
   if (hit) open(hit.path);
-  else toast(`There's no note called "${target}" yet. In VS Code, Vaultline offers to create ${target.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md for it.`);
+  else toast(`There's no note called "${target}" yet. In VS Code, Dossier offers to create ${target.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md for it.`);
 }
 
 let toastTimer;
@@ -208,7 +208,7 @@ function setMode(m) {
   else { toWebview({ type: 'update', text: files[current], ackSeq: 1e9 }); view() && view().requestMeasure(); }
   $('mode').textContent = src ? 'Source' : 'Live Preview';
   $('toggle').innerHTML = src ? `${BOOK}<span class="lbl">Open Live Preview</span>` : `${CODE}<span class="lbl">Open source</span>`;
-  $('toggle').title = src ? 'Vaultline: Open Live Preview (Ctrl+Alt+E)' : 'Vaultline: Open Source (Ctrl+Alt+E)';
+  $('toggle').title = src ? 'Dossier: Open Live Preview (Ctrl+Alt+E)' : 'Dossier: Open Source (Ctrl+Alt+E)';
 }
 
 $('source').addEventListener('input', (e) => setFile(e.target.value));
@@ -231,6 +231,6 @@ setMode('preview');
 }
 </script>
 <script>
-/*VAULTLINE_BUNDLE*/
+/*DOSSIER_BUNDLE*/
 </script>
 <script>scrollTo(0, 0);</script>

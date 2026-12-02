@@ -1,5 +1,5 @@
 /*
- * Vaultline default look. Class names follow Obsidian's editor so that an
+ * Dossier default look. Class names follow Obsidian's editor so that an
  * Obsidian theme.css or CSS snippet can restyle the preview. Variables sit on
  * body so a theme's `.theme-dark` / `.theme-light` rules win over them.
  */

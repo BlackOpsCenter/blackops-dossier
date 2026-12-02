@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 
-export const VIEW_TYPE = 'vaultline.preview';
+export const VIEW_TYPE = 'dossier.preview';
 type Mode = 'preview' | 'source';
-const KEY = 'vaultline.modes';
+const KEY = 'dossier.modes';
 
 /** Remembers, per note, whether it was last left in Live Preview or in the text editor. */
 export class ModeMemory {
@@ -25,7 +25,7 @@ export class ModeMemory {
   wantsPreview(doc: vscode.TextDocument): boolean {
     const m = this.get(doc.uri);
     if (m) return m === 'preview';
-    const globs = vscode.workspace.getConfiguration('vaultline').get<string[]>('previewFolders', []);
+    const globs = vscode.workspace.getConfiguration('dossier').get<string[]>('previewFolders', []);
     return globs.some((pattern) => vscode.languages.match({ pattern }, doc) > 0);
   }
 }

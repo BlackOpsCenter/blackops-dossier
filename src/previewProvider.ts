@@ -26,8 +26,8 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
     context.subscriptions.push(
       vault.onDidChange(() => this.broadcast({ type: 'notes', notes: vault.notes() })),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('vaultline.themeFile') || e.affectsConfiguration('vaultline.cssSnippets')) void this.reloadCss();
-        if (e.affectsConfiguration('vaultline')) this.broadcast({ type: 'settings', settings: settings() });
+        if (e.affectsConfiguration('dossier.themeFile') || e.affectsConfiguration('dossier.cssSnippets')) void this.reloadCss();
+        if (e.affectsConfiguration('dossier')) this.broadcast({ type: 'settings', settings: settings() });
       }),
     );
     void this.reloadCss();
@@ -65,7 +65,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
     const scheduleSave = () => {
-      const cfg = vscode.workspace.getConfiguration('vaultline');
+      const cfg = vscode.workspace.getConfiguration('dossier');
       if (!cfg.get<boolean>('autoSave', true)) return;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
@@ -131,7 +131,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
             void this.links.resolveImage(msg.target, msg.wiki, document.uri).then((uri) => post({ type: 'image', id: msg.id, src: uri ? webview.asWebviewUri(uri).toString() : null }));
             break;
           case 'switchToSource':
-            void vscode.commands.executeCommand('vaultline.openSource', document.uri);
+            void vscode.commands.executeCommand('dossier.openSource', document.uri);
             break;
         }
       }),
@@ -152,7 +152,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
 
     panel.onDidDispose(() => {
       clearTimeout(saveTimer);
-      if (document.isDirty && vscode.workspace.getConfiguration('vaultline').get<boolean>('autoSave', true)) void document.save();
+      if (document.isDirty && vscode.workspace.getConfiguration('dossier').get<boolean>('autoSave', true)) void document.save();
       this.sessions.delete(session);
       if (this.active === session) this.active = undefined;
       for (const d of disposables) d.dispose();
@@ -166,7 +166,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
   private html(webview: vscode.Webview): string {
     const nonce = makeNonce();
     const script = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview.js'));
-    const style = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'vaultline.css'));
+    const style = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'dossier.css'));
     // No network: scripts are ours, images and fonts come from the workspace or data: URIs.
     const csp = [
       "default-src 'none'",
@@ -184,7 +184,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
 <link href="${style}" rel="stylesheet">
 <title>Live Preview</title>
 </head>
-<body class="vaultline">
+<body class="dossier">
 <div class="workspace-leaf-content" data-type="markdown">
   <div class="view-content">
     <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="editor"></div>
@@ -197,7 +197,7 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
 }
 
 export function settings(): PreviewSettings {
-  const cfg = vscode.workspace.getConfiguration('vaultline');
+  const cfg = vscode.workspace.getConfiguration('dossier');
   return {
     addDoneDate: cfg.get<boolean>('tasks.addDoneDate', true),
     readableLineLength: cfg.get<boolean>('readableLineLength', true),

@@ -26,7 +26,7 @@ export class LinkOpener {
       const res = this.vault.index.resolve(target, this.vault.pathOf(from));
       uri = res ? this.vault.uriOf(res.note.path) : undefined;
       if (res?.ambiguous) {
-        void vscode.window.setStatusBarMessage(`Vaultline: "${target}" matches ${res.candidates.length} notes; opened the nearest (${res.note.path}).`, 6000);
+        void vscode.window.setStatusBarMessage(`Dossier: "${target}" matches ${res.candidates.length} notes; opened the nearest (${res.note.path}).`, 6000);
       }
     }
     if (!uri) {
@@ -72,7 +72,7 @@ export class LinkOpener {
   }
 
   async createNote(target: string, from: vscode.Uri): Promise<vscode.Uri | undefined> {
-    const where = vscode.workspace.getConfiguration('vaultline').get<string>('newNoteFolder', 'sameAsCurrent');
+    const where = vscode.workspace.getConfiguration('dossier').get<string>('newNoteFolder', 'sameAsCurrent');
     const root = vscode.workspace.getWorkspaceFolder(from)?.uri;
     const folder = where === 'workspaceRoot' && root ? root : vscode.Uri.joinPath(from, '..');
     const parts = target.split('/');

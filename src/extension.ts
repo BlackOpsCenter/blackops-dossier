@@ -70,22 +70,22 @@ export function activate(context: vscode.ExtensionContext): void {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false,
     }),
-    vscode.commands.registerCommand('vaultline.openPreview', async (arg?: vscode.Uri) => {
+    vscode.commands.registerCommand('dossier.openPreview', async (arg?: vscode.Uri) => {
       const editor = vscode.window.activeTextEditor;
       const uri = arg instanceof vscode.Uri ? arg : editor?.document.uri;
       if (!uri || !isMarkdown(uri)) return;
       const sel = editor && editor.document.uri.toString() === uri.toString() ? editor.selection.active : undefined;
       await toPreview(uri, sel ? { line: sel.line, ch: sel.character } : undefined);
     }),
-    vscode.commands.registerCommand('vaultline.openSource', async (arg?: vscode.Uri) => {
+    vscode.commands.registerCommand('dossier.openSource', async (arg?: vscode.Uri) => {
       const uri = arg instanceof vscode.Uri ? arg : provider.active?.document.uri;
       if (uri) await toSource(uri);
     }),
-    vscode.commands.registerCommand('vaultline.followLink', async (target: string, subpath: string | null, from: string) => {
+    vscode.commands.registerCommand('dossier.followLink', async (target: string, subpath: string | null, from: string) => {
       await links.openWikiLink(target, subpath ?? undefined, vscode.Uri.parse(from), false, false);
     }),
-    vscode.commands.registerCommand('vaultline.reloadTheme', () => provider.reloadCss()),
-    vscode.commands.registerCommand('vaultline.reindex', () => vault.rebuild()),
+    vscode.commands.registerCommand('dossier.reloadTheme', () => provider.reloadCss()),
+    vscode.commands.registerCommand('dossier.reindex', () => vault.rebuild()),
     // A note left in Live Preview reopens in Live Preview. Diffs, Git history and
     // other read-only views are never swapped.
     vscode.window.onDidChangeActiveTextEditor((editor) => {

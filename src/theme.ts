@@ -4,7 +4,7 @@ import * as path from 'path';
 
 /** Read the configured Obsidian theme.css and CSS snippets from local files. Never fetches anything. */
 export async function loadUserCss(): Promise<string> {
-  const cfg = vscode.workspace.getConfiguration('vaultline');
+  const cfg = vscode.workspace.getConfiguration('dossier');
   const files = [cfg.get<string>('themeFile', ''), ...cfg.get<string[]>('cssSnippets', [])].filter((f) => f && f.trim());
   const parts: string[] = [];
   for (const f of files) {
@@ -14,7 +14,7 @@ export async function loadUserCss(): Promise<string> {
       const css = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
       parts.push(`/* ${path.basename(uri.fsPath)} */\n${stripRemoteImports(css)}`);
     } catch {
-      void vscode.window.showWarningMessage(`Vaultline couldn't read the CSS file ${f}.`);
+      void vscode.window.showWarningMessage(`Dossier couldn't read the CSS file ${f}.`);
     }
   }
   return parts.join('\n\n');

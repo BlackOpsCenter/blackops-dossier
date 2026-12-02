@@ -193,10 +193,10 @@ function refreshDecorations() {
 }
 
 function applyCss(css: string) {
-  let el = document.getElementById('vaultline-user-css') as HTMLStyleElement | null;
+  let el = document.getElementById('dossier-user-css') as HTMLStyleElement | null;
   if (!el) {
     el = document.createElement('style');
-    el.id = 'vaultline-user-css';
+    el.id = 'dossier-user-css';
     document.head.appendChild(el);
   }
   el.textContent = css;
@@ -265,4 +265,4 @@ function buildIndex(notes: NoteEntry[]): NoteIndex {
 post({ type: 'ready' });
 
 // Exposed for tests and the demo page.
-(window as unknown as { vaultline: unknown }).vaultline = { get view() { return view; } };
+(window as unknown as { dossier: unknown }).dossier = { get view() { return view; } };
