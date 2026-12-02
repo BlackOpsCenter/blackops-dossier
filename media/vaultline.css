@@ -1,0 +1,434 @@
+/*
+ * Vaultline default look. Class names follow Obsidian's editor so that an
+ * Obsidian theme.css or CSS snippet can restyle the preview. Variables sit on
+ * body so a theme's `.theme-dark` / `.theme-light` rules win over them.
+ */
+body {
+  --font-text-theme: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Ubuntu, sans-serif);
+  --font-text: var(--font-text-override, var(--font-text-theme));
+  --font-monospace: var(--vscode-editor-font-family, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  --font-text-size: 16px;
+  --line-height-normal: 1.5;
+  --file-line-width: 700px;
+
+  --background-primary: var(--vscode-editor-background);
+  --background-secondary: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --background-modifier-border: var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.25));
+  --background-modifier-hover: rgba(128, 128, 128, 0.12);
+  --text-normal: var(--vscode-editor-foreground);
+  --text-muted: var(--vscode-descriptionForeground, rgba(128, 128, 128, 0.9));
+  --text-faint: var(--vscode-disabledForeground, rgba(128, 128, 128, 0.6));
+  --text-error: var(--vscode-errorForeground, #e93147);
+  --text-selection: var(--vscode-editor-selectionBackground);
+  --text-highlight-bg: rgba(255, 208, 0, 0.4);
+
+  --accent-h: 258;
+  --accent-s: 88%;
+  --accent-l: 66%;
+  --interactive-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --text-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --text-accent-hover: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 8%));
+  --link-color: var(--text-accent);
+  --link-unresolved-opacity: 0.7;
+  --tag-color: var(--text-accent);
+  --tag-background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
+  --code-background: rgba(128, 128, 128, 0.12);
+  --checkbox-color: var(--interactive-accent);
+  --checkbox-size: 15px;
+  --checkbox-radius: 4px;
+  --checklist-done-color: var(--text-muted);
+  --list-bullet-size: 5px;
+  --blockquote-border: var(--interactive-accent);
+  --hr-color: var(--background-modifier-border);
+  --table-border: var(--background-modifier-border);
+  --table-header-background: rgba(128, 128, 128, 0.08);
+
+  --h1-size: 1.802em;
+  --h2-size: 1.602em;
+  --h3-size: 1.424em;
+  --h4-size: 1.266em;
+  --h5-size: 1.125em;
+  --h6-size: 1em;
+  --heading-weight: 700;
+  --heading-line-height: 1.25;
+
+  --callout-default: 8, 109, 221;
+  --callout-info: 8, 109, 221;
+  --callout-todo: 8, 109, 221;
+  --callout-tip: 0, 191, 188;
+  --callout-success: 8, 185, 78;
+  --callout-question: 236, 117, 0;
+  --callout-warning: 236, 117, 0;
+  --callout-fail: 233, 49, 71;
+  --callout-error: 233, 49, 71;
+  --callout-bug: 233, 49, 71;
+  --callout-example: 120, 82, 238;
+  --callout-quote: 158, 158, 158;
+  --callout-summary: 0, 191, 188;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+
+.workspace-leaf-content,
+.view-content {
+  height: 100%;
+}
+
+.markdown-source-view .cm-editor {
+  height: 100%;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-family: var(--font-text);
+  font-size: var(--font-text-size);
+  line-height: var(--line-height-normal);
+}
+.markdown-source-view .cm-editor.cm-focused {
+  outline: none;
+}
+.markdown-source-view .cm-scroller {
+  font-family: inherit;
+  line-height: inherit;
+  padding: 24px 32px 40vh;
+}
+.markdown-source-view .cm-content {
+  caret-color: var(--text-normal);
+}
+.markdown-source-view .cm-cursor {
+  border-left-color: var(--text-normal);
+}
+.markdown-source-view .cm-selectionBackground,
+.markdown-source-view .cm-focused .cm-selectionBackground {
+  background: var(--text-selection) !important;
+}
+.markdown-source-view .cm-activeLine {
+  background: transparent;
+}
+.markdown-source-view.is-readable-line-width .cm-content,
+.markdown-source-view.is-readable-line-width .cm-line {
+  max-width: var(--file-line-width);
+}
+.markdown-source-view.is-readable-line-width .cm-content {
+  margin: 0 auto;
+}
+.markdown-source-view .cm-line {
+  padding: 0;
+}
+
+/* Headings */
+.HyperMD-header {
+  font-weight: var(--heading-weight);
+  line-height: var(--heading-line-height);
+  padding-top: 0.6em !important;
+  padding-bottom: 0.1em !important;
+}
+.HyperMD-header-1 { font-size: var(--h1-size); }
+.HyperMD-header-2 { font-size: var(--h2-size); }
+.HyperMD-header-3 { font-size: var(--h3-size); }
+.HyperMD-header-4 { font-size: var(--h4-size); }
+.HyperMD-header-5 { font-size: var(--h5-size); }
+.HyperMD-header-6 { font-size: var(--h6-size); color: var(--text-muted); }
+
+.cm-formatting {
+  color: var(--text-faint);
+}
+
+/* Inline */
+.cm-strong { font-weight: 700; }
+.cm-em { font-style: italic; }
+.cm-strikethrough { text-decoration: line-through; }
+.cm-highlight {
+  background: var(--text-highlight-bg);
+  border-radius: 2px;
+}
+.cm-inline-code {
+  font-family: var(--font-monospace);
+  font-size: 0.875em;
+  background: var(--code-background);
+  border-radius: 4px;
+  padding: 0.1em 0.25em;
+}
+.cm-hashtag {
+  color: var(--tag-color);
+  background: var(--tag-background);
+  border-radius: 2em;
+  padding: 0.05em 0.5em;
+  font-size: 0.875em;
+}
+
+/* Links */
+.cm-hmd-internal-link,
+.cm-link,
+.cm-url {
+  color: var(--link-color);
+  cursor: pointer;
+}
+.vl-wikilink {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.vl-wikilink:hover,
+.cm-link:hover {
+  color: var(--text-accent-hover);
+}
+.cm-hmd-internal-link.is-unresolved {
+  opacity: var(--link-unresolved-opacity);
+  text-decoration-style: dashed;
+}
+.vl-wikilink-source {
+  text-decoration: none;
+}
+.external-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Lists and tasks */
+.list-bullet {
+  display: inline-block;
+  width: 1.2em;
+  text-align: center;
+  color: var(--text-muted);
+}
+.list-bullet::after {
+  content: '';
+  display: inline-block;
+  width: var(--list-bullet-size);
+  height: var(--list-bullet-size);
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+input.task-list-item-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  border: 1px solid var(--text-faint);
+  border-radius: var(--checkbox-radius);
+  margin: 0 0.4em 0 0.1em;
+  vertical-align: -2px;
+  cursor: pointer;
+  position: relative;
+  background: transparent;
+}
+input.task-list-item-checkbox:hover {
+  border-color: var(--checkbox-color);
+}
+input.task-list-item-checkbox:checked {
+  background: var(--checkbox-color);
+  border-color: var(--checkbox-color);
+}
+input.task-list-item-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--background-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input.task-list-item-checkbox:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.HyperMD-task-line[data-task]:not([data-task=' ']) .vl-task-done-text,
+.vl-task-done-text {
+  color: var(--checklist-done-color);
+  text-decoration: line-through;
+}
+.HyperMD-task-line[data-task='-'] input.task-list-item-checkbox:checked {
+  background: var(--text-faint);
+  border-color: var(--text-faint);
+}
+
+/* Task dates (Obsidian Tasks format) */
+.vl-date {
+  display: inline-block;
+  font-size: 0.8em;
+  color: var(--text-muted);
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 4px;
+  padding: 0 0.4em;
+  margin: 0 0.15em;
+  white-space: nowrap;
+}
+.vl-date-due.is-overdue {
+  color: var(--text-error);
+  background: rgba(233, 49, 71, 0.12);
+}
+
+/* Blockquotes and callouts */
+.HyperMD-quote {
+  border-left: 2px solid var(--blockquote-border);
+  padding-left: 1em !important;
+  color: var(--text-normal);
+}
+.HyperMD-callout {
+  --callout-color: var(--callout-default);
+  border-left: none;
+  background: rgba(var(--callout-color), 0.1);
+  padding: 0.1em 0.9em !important;
+}
+.HyperMD-callout.vl-callout-title {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  padding-top: 0.6em !important;
+  font-weight: 600;
+  color: rgb(var(--callout-color));
+}
+.HyperMD-callout.vl-callout-last {
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  padding-bottom: 0.6em !important;
+}
+.HyperMD-callout[data-callout='info'], .HyperMD-callout[data-callout='todo'] { --callout-color: var(--callout-info); }
+.HyperMD-callout[data-callout='tip'], .HyperMD-callout[data-callout='hint'], .HyperMD-callout[data-callout='important'] { --callout-color: var(--callout-tip); }
+.HyperMD-callout[data-callout='success'], .HyperMD-callout[data-callout='check'], .HyperMD-callout[data-callout='done'] { --callout-color: var(--callout-success); }
+.HyperMD-callout[data-callout='question'], .HyperMD-callout[data-callout='faq'], .HyperMD-callout[data-callout='help'] { --callout-color: var(--callout-question); }
+.HyperMD-callout[data-callout='warning'], .HyperMD-callout[data-callout='caution'], .HyperMD-callout[data-callout='attention'] { --callout-color: var(--callout-warning); }
+.HyperMD-callout[data-callout='failure'], .HyperMD-callout[data-callout='fail'], .HyperMD-callout[data-callout='missing'], .HyperMD-callout[data-callout='danger'], .HyperMD-callout[data-callout='error'], .HyperMD-callout[data-callout='bug'] { --callout-color: var(--callout-error); }
+.HyperMD-callout[data-callout='example'] { --callout-color: var(--callout-example); }
+.HyperMD-callout[data-callout='quote'], .HyperMD-callout[data-callout='cite'] { --callout-color: var(--callout-quote); }
+.HyperMD-callout[data-callout='abstract'], .HyperMD-callout[data-callout='summary'], .HyperMD-callout[data-callout='tldr'] { --callout-color: var(--callout-summary); }
+
+/* Code blocks */
+.HyperMD-codeblock {
+  font-family: var(--font-monospace);
+  font-size: 0.875em;
+  background: var(--code-background);
+  padding: 0 1em !important;
+}
+.HyperMD-codeblock-begin {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  padding-top: 0.5em !important;
+}
+.HyperMD-codeblock-end {
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  padding-bottom: 0.5em !important;
+}
+.vl-codeblock-fence {
+  color: var(--text-faint);
+}
+.cm-keyword { color: var(--vscode-debugTokenExpression-name, #c678dd); }
+.cm-string { color: var(--vscode-debugTokenExpression-string, #98c379); }
+.cm-number { color: var(--vscode-debugTokenExpression-number, #d19a66); }
+.cm-comment { color: var(--text-faint); font-style: italic; }
+.cm-meta { color: var(--text-muted); }
+
+/* Horizontal rule */
+hr.vl-hr {
+  border: none;
+  border-top: 1px solid var(--hr-color);
+  margin: 0.75em 0;
+}
+
+/* Images */
+.image-embed.vl-image img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+.image-embed.vl-image.is-unresolved {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/* Frontmatter shown as Properties */
+.metadata-container {
+  font-size: 0.875em;
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding: 0.25em 0 0.75em;
+  margin-bottom: 0.5em;
+  cursor: text;
+}
+.metadata-properties-heading {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.4em;
+}
+.metadata-property {
+  display: flex;
+  gap: 0.75em;
+  padding: 0.15em 0;
+}
+.metadata-property-key {
+  flex: 0 0 9em;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metadata-property-value {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+.multi-select-pill {
+  background: var(--tag-background);
+  color: var(--text-accent);
+  border-radius: 2em;
+  padding: 0 0.6em;
+}
+.vl-frontmatter-line {
+  font-family: var(--font-monospace);
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* Tables */
+.vl-table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+  cursor: text;
+}
+.vl-table th,
+.vl-table td {
+  border: 1px solid var(--table-border);
+  padding: 0.25em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+.vl-table th {
+  background: var(--table-header-background);
+  font-weight: 600;
+}
+.vl-table-source {
+  font-family: var(--font-monospace);
+  font-size: 0.875em;
+}
+
+/* Search panel and autocomplete follow VS Code's colours */
+.cm-panels {
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-editorWidget-foreground, var(--text-normal));
+  border-color: var(--background-modifier-border) !important;
+}
+.cm-tooltip {
+  background: var(--vscode-editorSuggestWidget-background, var(--background-secondary));
+  color: var(--vscode-editorSuggestWidget-foreground, var(--text-normal));
+  border: 1px solid var(--vscode-editorSuggestWidget-border, var(--background-modifier-border)) !important;
+  border-radius: 4px;
+}
+.cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--vscode-editorSuggestWidget-selectedBackground, var(--background-modifier-hover)) !important;
+  color: var(--vscode-editorSuggestWidget-selectedForeground, inherit) !important;
+}
+.cm-panel input,
+.cm-panel button {
+  font: inherit;
+  color: inherit;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--background-modifier-border));
+  border-radius: 3px;
+}
