@@ -1,0 +1,100 @@
+import * as vscode from 'vscode';
+import { NoteIndex, NoteEntry, makeExcerpt } from './core/resolve';
+import { parseFrontmatter } from './core/frontmatter';
+
+const GLOB = '**/*.{md,markdown}';
+const EXCLUDE = '{**/node_modules/**,**/.git/**,**/.obsidian/**,**/.trash/**}';
+
+/** Keeps a NoteIndex of every Markdown file in the workspace, by workspace-relative path. */
+export class VaultIndex implements vscode.Disposable {
+  readonly index = new NoteIndex();
+  private uris = new Map<string, vscode.Uri>();
+  private disposables: vscode.Disposable[] = [];
+  private readonly changed = new vscode.EventEmitter<void>();
+  readonly onDidChange = this.changed.event;
+  private fireTimer: ReturnType<typeof setTimeout> | undefined;
+  private ready: Promise<void>;
+
+  constructor() {
+    const watcher = vscode.workspace.createFileSystemWatcher(GLOB);
+    this.disposables.push(
+      watcher,
+      watcher.onDidCreate((u) => this.readFile(u)),
+      watcher.onDidChange((u) => this.readFile(u)),
+      watcher.onDidDelete((u) => this.drop(u)),
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        if (isMarkdown(e.document.uri)) this.indexText(e.document.uri, e.document.getText());
+      }),
+      vscode.workspace.onDidChangeWorkspaceFolders(() => this.rebuild()),
+      this.changed,
+    );
+    this.ready = this.rebuild();
+  }
+
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
+  async rebuild(): Promise<void> {
+    const files = await vscode.workspace.findFiles(GLOB, EXCLUDE);
+    for (const p of [...this.uris.keys()]) this.index.remove(p);
+    this.uris.clear();
+    await Promise.all(files.map((u) => this.readFile(u, false)));
+    this.fire();
+  }
+
+  pathOf(uri: vscode.Uri): string {
+    return vscode.workspace.asRelativePath(uri, (vscode.workspace.workspaceFolders?.length ?? 0) > 1).replace(/\\/g, '/');
+  }
+
+  uriOf(path: string): vscode.Uri | undefined {
+    return this.uris.get(path);
+  }
+
+  notes(): NoteEntry[] {
+    return this.index.all();
+  }
+
+  private async readFile(uri: vscode.Uri, fire = true): Promise<void> {
+    try {
+      const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+      const text = open ? open.getText() : new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+      this.indexText(uri, text, fire);
+    } catch {
+      // Unreadable file: leave it out.
+    }
+  }
+
+  private indexText(uri: vscode.Uri, text: string, fire = true): void {
+    if (vscode.workspace.getWorkspaceFolder(uri) === undefined) return;
+    const path = this.pathOf(uri);
+    const fm = parseFrontmatter(text);
+    const prev = this.index.get(path);
+    const entry: NoteEntry = { path, title: fm.title, aliases: fm.aliases, excerpt: makeExcerpt(text, fm.end) };
+    this.uris.set(path, uri);
+    if (prev && prev.title === entry.title && prev.excerpt === entry.excerpt && prev.aliases.join('\u0000') === entry.aliases.join('\u0000')) return;
+    this.index.upsert(entry);
+    if (fire) this.fire();
+  }
+
+  private drop(uri: vscode.Uri): void {
+    const path = this.pathOf(uri);
+    this.index.remove(path);
+    this.uris.delete(path);
+    this.fire();
+  }
+
+  private fire(): void {
+    clearTimeout(this.fireTimer);
+    this.fireTimer = setTimeout(() => this.changed.fire(), 250);
+  }
+
+  dispose(): void {
+    clearTimeout(this.fireTimer);
+    for (const d of this.disposables) d.dispose();
+  }
+}
+
+export function isMarkdown(uri: vscode.Uri): boolean {
+  return /\.(md|markdown)$/i.test(uri.path);
+}
