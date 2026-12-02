@@ -1,0 +1,200 @@
+{
+  "name": "vaultline",
+  "displayName": "Vaultline: Live Preview for Markdown Vaults",
+  "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, and theme.css support.",
+  "version": "0.1.0",
+  "publisher": "blackopscenter",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BlackOpsCenter/vaultline"
+  },
+  "bugs": {
+    "url": "https://github.com/BlackOpsCenter/vaultline/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "live preview",
+    "wikilinks",
+    "tasks",
+    "obsidian",
+    "vault",
+    "notes",
+    "pkm"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown",
+    "workspaceContains:**/*.md"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "vaultline.preview",
+        "displayName": "Vaultline Live Preview",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "vaultline.openPreview",
+        "title": "Open in Live Preview",
+        "category": "Vaultline",
+        "icon": "$(book)"
+      },
+      {
+        "command": "vaultline.openSource",
+        "title": "Open as Markdown Source",
+        "category": "Vaultline",
+        "icon": "$(code)"
+      },
+      {
+        "command": "vaultline.reloadTheme",
+        "title": "Reload Theme",
+        "category": "Vaultline"
+      },
+      {
+        "command": "vaultline.reindex",
+        "title": "Rebuild Note Index",
+        "category": "Vaultline"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "vaultline.openPreview",
+          "when": "resourceLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
+          "group": "navigation@-10"
+        },
+        {
+          "command": "vaultline.openSource",
+          "when": "activeCustomEditorId == vaultline.preview",
+          "group": "navigation@-10"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "vaultline.openPreview",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "vaultline.openSource",
+          "when": "activeCustomEditorId == vaultline.preview"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "vaultline.openPreview",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "editorLangId == markdown && editorTextFocus"
+      },
+      {
+        "command": "vaultline.openSource",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "activeCustomEditorId == vaultline.preview"
+      }
+    ],
+    "configuration": {
+      "title": "Vaultline",
+      "properties": {
+        "vaultline.autoSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the file to disk right after each change made in Live Preview."
+        },
+        "vaultline.autoSaveDelay": {
+          "type": "number",
+          "default": 400,
+          "minimum": 0,
+          "description": "Milliseconds to wait after the last change before saving (when vaultline.autoSave is on)."
+        },
+        "vaultline.tasks.addDoneDate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Add ✅ YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
+        },
+        "vaultline.previewFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Glob patterns of notes that always open in Live Preview, for example `**/daily/**`. Notes you switch by hand are remembered either way."
+        },
+        "vaultline.themeFile": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to an Obsidian community theme's `theme.css` (absolute, `~/`, or relative to the workspace). Applied only inside Live Preview."
+        },
+        "vaultline.cssSnippets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra CSS files loaded after the theme, like Obsidian CSS snippets."
+        },
+        "vaultline.readableLineLength": {
+          "type": "boolean",
+          "default": true,
+          "description": "Limit the width of the text, as Obsidian's 'Readable line length' does."
+        },
+        "vaultline.newNoteFolder": {
+          "type": "string",
+          "enum": [
+            "sameAsCurrent",
+            "workspaceRoot"
+          ],
+          "default": "sameAsCurrent",
+          "description": "Where a note created from a missing [[link]] goes."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "package": "npm run build:prod && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build:prod",
+    "build:prod": "node scripts/build.mjs --production"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "@types/node": "^22.20.7",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.9.2",
+    "esbuild": "^0.28.2",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.1"
+  }
+}
