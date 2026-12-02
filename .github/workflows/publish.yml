@@ -1,0 +1,56 @@
+name: Publish to the VS Code Marketplace
+
+# Run it from the Actions tab (Publish to the VS Code Marketplace > Run workflow),
+# or push a tag like v0.1.1. It publishes the version in package.json.
+# Needs a repository secret VSCE_PAT: an Azure DevOps personal access token with
+# the Marketplace (Manage) scope, made by the owner of the "blackopscenter" publisher.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the token is set
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::error::Add a repository secret named VSCE_PAT (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - name: Check a tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match package.json version ${version}."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package
+      - name: Publish
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --no-dependencies --packagePath ./*.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: '*.vsix'

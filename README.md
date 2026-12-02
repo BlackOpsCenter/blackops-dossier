@@ -68,6 +68,10 @@ Press `F5` in VS Code to run it in an Extension Development Host. To install a b
 
 The editor is [CodeMirror 6](https://codemirror.net/) inside a VS Code custom text editor. It edits the real `TextDocument`, so Git, the text editor, search and other extensions all see the same file.
 
+## Publishing
+
+`.github/workflows/publish.yml` publishes the version in `package.json` to the VS Code Marketplace under the `blackopscenter` publisher. Run it from the Actions tab, or push a tag such as `v0.1.1`. It needs a repository secret named `VSCE_PAT`: an Azure DevOps personal access token with the Marketplace (Manage) scope. Bump `version` and add a `CHANGELOG.md` entry before each release.
+
 ## License
 
 MIT. Dossier is a [BlackOps Center](https://blackopscenter.com) open source project. It isn't affiliated with Obsidian; it's compatible with Obsidian-style notes and themes.
