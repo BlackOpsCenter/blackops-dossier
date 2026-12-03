@@ -225,7 +225,7 @@
       "activitybar": [
         {
           "id": "dossier",
-          "title": "Dossier",
+          "title": "BlackOps Dossier",
           "icon": "media/dossier-activity.svg"
         }
       ]
@@ -236,7 +236,7 @@
           "id": "dossier.projects",
           "name": "Projects",
           "icon": "media/dossier-activity.svg",
-          "contextualTitle": "Dossier"
+          "contextualTitle": "BlackOps Dossier"
         }
       ]
     },

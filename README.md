@@ -18,7 +18,7 @@ Built for notes kept in Git (an Obsidian vault, a BlackOps brain, a docs folder)
 
 ## Projects panel
 
-Click the Dossier icon in the activity bar for a **Projects** panel. For each project in a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format) it shows:
+Click the BlackOps Dossier icon (the BlackOps dish) in the activity bar for a **Projects** panel. For each project in a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format) it shows:
 
 - **Open tasks:** every unticked `- [ ]` task, oldest first, from TASKS.md (by its `### Project` heading), the project's notes, and daily notes (by their `## Project` heading). A task copied into several files shows once, and is gone as soon as any copy is ticked. Overdue tasks are red. Click one to open its note at that line.
 - **Where work lives:** `repo`, `branch`, `pr` and `key_notes` from the frontmatter of the project's overview note, "not set" where missing. Repos and PRs open in the browser; key notes open in Dossier.
