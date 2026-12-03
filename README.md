@@ -28,6 +28,19 @@ Tasks and notes that belong to no project (shared sections such as people, and T
 
 The panel reads local files only. It works with no BlackOps connection and never fetches anything.
 
+### Skill buttons
+
+Buttons on the panel start one of the brain's skills in Copilot Chat, in agent mode:
+
+- **Start My Day** and **End of Day** in the panel's title bar run the `daily-note` skill.
+- **Weekly Rollup**, **Tidy Brain** and **Log a Transcript** are in the panel's `...` menu. Log a Transcript only fills the chat box, so you can name the file before sending.
+- Right-click a project for **Catch Me Up**, which runs `summarize-section` on that project.
+- **Run a Skill…** in the `...` menu (and the Command Palette) lists every button, your own included.
+
+With more than one brain in the workspace, a button asks which brain and names it in the prompt. Where there's no Copilot Chat, or `dossier.skills.sendTo` is `clipboard`, the prompt is copied for you to paste into any agent, such as Claude Code.
+
+Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
+
 ## Look
 
 Out of the box the preview uses the BlackOps Dossier palette, light or dark to match VS Code, with a purple accent. Set `dossier.colors` to `editor` to use your VS Code theme's colors instead, or load an Obsidian theme as below.
@@ -58,10 +71,12 @@ Themes only style the Live Preview of Markdown files, never the rest of VS Code.
 | `dossier.newNoteFolder` | `sameAsCurrent` | Where a note made from a missing link goes (`sameAsCurrent` or `workspaceRoot`). |
 | `dossier.projects.recentDays` | `7` | How many days back the Projects panel's Recently touched list goes. |
 | `dossier.projects.showArchived` | `false` | Show archived projects even when they have no open tasks. |
+| `dossier.skills.buttons` | six built-in buttons | The skill buttons on the Projects panel, as above. |
+| `dossier.skills.sendTo` | `chat` | `chat` opens Copilot Chat with the prompt; `clipboard` copies it for another agent. |
 
 New notes made from links are named in lowercase with hyphens (`hosting-choice.md`) and get the link text as their `title`.
 
-## Known limits (v0.2)
+## Known limits (v0.3)
 
 - Copilot inline suggestions and other editor extensions don't run inside Live Preview; switch to source for those.
 - Undo steps follow VS Code's grouping of edits, which can differ slightly from the text editor's.
@@ -74,7 +89,7 @@ New notes made from links are named in lowercase with hyphens (`hosting-choice.m
 ```bash
 npm install
 npm run build      # bundles dist/extension.js and dist/webview.js
-npm test           # 56 tests: parsing, link resolution, the editor in jsdom, and file syncing against a mocked VS Code
+npm test           # 66 tests: parsing, link resolution, the editor in jsdom, and file syncing against a mocked VS Code
 npm run package    # makes blackops-dossier-<version>.vsix
 npm run demo       # demo.html: the real editor in a plain page, with a stand-in for VS Code
 ```
