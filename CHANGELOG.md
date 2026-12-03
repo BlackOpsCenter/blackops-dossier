@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Projects panel: a Dossier icon in the activity bar opens a tree of each project's open tasks (oldest first), where its work lives (repo, branch, PR, key notes) and the notes touched in the last 7 days, plus General for everything with no project.
+- Projects panel: a BlackOps Dossier icon (the BlackOps dish) in the activity bar opens a tree of each project's open tasks (oldest first), where its work lives (repo, branch, PR, key notes) and the notes touched in the last 7 days, plus General for everything with no project.
 - Reads the open brain format: projects from `brain.json`, tasks from TASKS.md, notes and daily notes, shown once even when copied. A folder without `brain.json` shows as one list.
 - Recent changes come from git where the brain is a repo, and from file dates where it isn't. Nothing is fetched from the network.
 - New settings: `dossier.projects.recentDays` and `dossier.projects.showArchived`.
