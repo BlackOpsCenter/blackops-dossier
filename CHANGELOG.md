@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Skill buttons on the Projects panel start a brain skill in Copilot Chat (agent mode): Start My Day and End of Day in the title bar, Weekly Rollup, Tidy Brain and Log a Transcript in the `...` menu, Catch Me Up on a project's right-click menu, and Run a Skill… for every button.
+- With several brains open, a button asks which one. Without Copilot Chat the prompt is copied instead.
+- New settings: `dossier.skills.buttons` to change or add buttons, and `dossier.skills.sendTo`.
+
 ## 0.2.0
 
 - Projects panel: a BlackOps Dossier icon (the BlackOps dish) in the activity bar opens a tree of each project's open tasks (oldest first), where its work lives (repo, branch, PR, key notes) and the notes touched in the last 7 days, plus General for everything with no project.

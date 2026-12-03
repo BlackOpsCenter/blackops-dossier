@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, and a Projects panel for BlackOps brains.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -90,6 +90,48 @@
         "command": "dossier.projects.open",
         "title": "Open Task or Note",
         "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.startDay",
+        "title": "Start My Day",
+        "category": "Dossier",
+        "icon": "$(calendar)"
+      },
+      {
+        "command": "dossier.skills.endDay",
+        "title": "End of Day",
+        "category": "Dossier",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "dossier.skills.weeklyRollup",
+        "title": "Weekly Rollup",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.tidyBrain",
+        "title": "Tidy Brain",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.logTranscript",
+        "title": "Log a Transcript",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.run",
+        "title": "Run a Skill…",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.catchUp",
+        "title": "Catch Me Up",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.skills.runOnProject",
+        "title": "Run a Skill on This Project…",
+        "category": "Dossier"
       }
     ],
     "menus": {
@@ -117,13 +159,63 @@
         {
           "command": "dossier.projects.open",
           "when": "false"
+        },
+        {
+          "command": "dossier.skills.catchUp",
+          "when": "false"
+        },
+        {
+          "command": "dossier.skills.runOnProject",
+          "when": "false"
         }
       ],
       "view/title": [
         {
+          "command": "dossier.skills.startDay",
+          "when": "view == dossier.projects && dossier.skills.startDay",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dossier.skills.endDay",
+          "when": "view == dossier.projects && dossier.skills.endDay",
+          "group": "navigation@2"
+        },
+        {
           "command": "dossier.projects.refresh",
           "when": "view == dossier.projects",
-          "group": "navigation"
+          "group": "navigation@9"
+        },
+        {
+          "command": "dossier.skills.weeklyRollup",
+          "when": "view == dossier.projects && dossier.skills.weeklyRollup",
+          "group": "1_skills@1"
+        },
+        {
+          "command": "dossier.skills.tidyBrain",
+          "when": "view == dossier.projects && dossier.skills.tidyBrain",
+          "group": "1_skills@2"
+        },
+        {
+          "command": "dossier.skills.logTranscript",
+          "when": "view == dossier.projects && dossier.skills.logTranscript",
+          "group": "1_skills@3"
+        },
+        {
+          "command": "dossier.skills.run",
+          "when": "view == dossier.projects",
+          "group": "2_more@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "dossier.skills.catchUp",
+          "when": "view == dossier.projects && viewItem == project && dossier.skills.catchUp",
+          "group": "1_skills@1"
+        },
+        {
+          "command": "dossier.skills.runOnProject",
+          "when": "view == dossier.projects && viewItem == project && dossier.skills.moreOnProject",
+          "group": "1_skills@2"
         }
       ]
     },
@@ -218,6 +310,99 @@
           "type": "boolean",
           "default": false,
           "description": "Show archived projects in the Projects panel even when they have no open tasks."
+        },
+        "dossier.skills.sendTo": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "clipboard"
+          ],
+          "enumDescriptions": [
+            "Open Copilot Chat in agent mode with the prompt (falls back to the clipboard when there is no chat).",
+            "Copy the prompt, to paste into another agent such as Claude Code."
+          ],
+          "default": "chat",
+          "description": "Where skill buttons send their prompt."
+        },
+        "dossier.skills.buttons": {
+          "type": "array",
+          "default": [
+            {
+              "id": "startDay",
+              "label": "Start my day",
+              "prompt": "Use the daily-note skill to start my day: open today's daily note with my focus and open tasks.",
+              "send": true,
+              "place": "title"
+            },
+            {
+              "id": "endDay",
+              "label": "End of day",
+              "prompt": "Use the daily-note skill to close today's daily note and file what its log holds.",
+              "send": true,
+              "place": "title"
+            },
+            {
+              "id": "weeklyRollup",
+              "label": "Weekly rollup",
+              "prompt": "Use the weekly-rollup skill to write this week's rollup.",
+              "send": true,
+              "place": "menu"
+            },
+            {
+              "id": "tidyBrain",
+              "label": "Tidy brain",
+              "prompt": "Use the tidy-brain skill to check this brain and fix what can be fixed.",
+              "send": true,
+              "place": "menu"
+            },
+            {
+              "id": "logTranscript",
+              "label": "Log a transcript",
+              "prompt": "Use the log-a-transcript skill to log this transcript: ",
+              "send": false,
+              "place": "menu"
+            },
+            {
+              "id": "catchUp",
+              "label": "Catch me up",
+              "prompt": "Use the summarize-section skill to catch me up on the {project} project (section {section}).",
+              "send": true,
+              "place": "project"
+            }
+          ],
+          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "prompt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Built-in ids: startDay, endDay, weeklyRollup, tidyBrain, logTranscript, catchUp."
+              },
+              "label": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "send": {
+                "type": "boolean",
+                "default": true
+              },
+              "place": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "menu",
+                  "project"
+                ],
+                "default": "menu"
+              }
+            }
+          }
         }
       }
     },

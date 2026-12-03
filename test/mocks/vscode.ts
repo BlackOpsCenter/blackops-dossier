@@ -97,7 +97,7 @@ export class FakeDocument {
   }
 }
 
-const config: Record<string, unknown> = { autoSave: true, autoSaveDelay: 5 };
+export const config: Record<string, unknown> = { autoSave: true, autoSaveDelay: 5 };
 export const changeEmitter = new EventEmitter<{ document: FakeDocument; contentChanges: unknown[] }>();
 
 export function editDocument(doc: FakeDocument, range: Range, text: string) {
@@ -127,10 +127,18 @@ export const workspace = {
   asRelativePath: (u: Uri) => u.path.replace(/^\/vault\//, ''),
 };
 
-export const window = { showWarningMessage: async () => undefined };
-export const commands = { executeCommand: async () => undefined };
+export const window = {
+  showWarningMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
+  showInformationMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
+  showQuickPick: async (..._a: unknown[]): Promise<unknown> => undefined,
+};
+export const commands = {
+  executeCommand: async (..._a: unknown[]): Promise<unknown> => undefined,
+  getCommands: async (_filter?: boolean): Promise<string[]> => [],
+  registerCommand: (_id: string, _fn: (...a: any[]) => unknown) => new Disposable(() => {}),
+};
 export const languages = {};
-export const env = {};
+export const env = { clipboard: { writeText: async (_t: string): Promise<void> => undefined } };
 export const ViewColumn = { Active: -1, Beside: -2 };
 
 // Tree view pieces, for the Projects panel.
