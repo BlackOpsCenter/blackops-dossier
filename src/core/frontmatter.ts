@@ -1,7 +1,8 @@
 /**
- * Minimal frontmatter reader. Dossier only needs a note's `title` and
- * `aliases` (Obsidian and the BlackOps brain format both use them), so this
- * reads those two keys from a YAML block without pulling in a YAML library.
+ * Minimal frontmatter reader. Dossier needs a note's `title`, `aliases` and
+ * `tags` (Obsidian and the BlackOps brain format both use them), plus a few
+ * scalar or list keys for the Projects panel, so this reads keys from a YAML
+ * block without pulling in a YAML library.
  */
 
 export interface Frontmatter {
@@ -102,4 +103,20 @@ export function parseFrontmatter(text: string): Frontmatter {
   const aliases = readList(lines, /^aliases:/) ?? readList(lines, /^alias:/) ?? [];
   const tags = (readList(lines, /^tags:/) ?? []).map((t) => t.replace(/^#/, ''));
   return { end: split.end, title, aliases, tags };
+}
+
+/**
+ * Read top-level keys that may hold a scalar, an inline list or a block list.
+ * Every key comes back as a list of strings; a missing key is left out.
+ */
+export function readFields(text: string, keys: readonly string[]): Record<string, string[]> {
+  const split = splitFrontmatter(text);
+  const out: Record<string, string[]> = {};
+  if (!split) return out;
+  const lines = split.yaml.split(/\r?\n/);
+  for (const key of keys) {
+    const list = readList(lines, new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':'));
+    if (list !== undefined) out[key] = list;
+  }
+  return out;
 }

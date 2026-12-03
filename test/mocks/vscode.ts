@@ -132,3 +132,36 @@ export const commands = { executeCommand: async () => undefined };
 export const languages = {};
 export const env = {};
 export const ViewColumn = { Active: -1, Beside: -2 };
+
+// Tree view pieces, for the Projects panel.
+export enum TreeItemCollapsibleState {
+  None = 0,
+  Collapsed = 1,
+  Expanded = 2,
+}
+export class ThemeColor {
+  constructor(readonly id: string) {}
+}
+export class ThemeIcon {
+  constructor(readonly id: string, readonly color?: ThemeColor) {}
+}
+export class MarkdownString {
+  value = '';
+  appendText(t: string) {
+    this.value += t;
+    return this;
+  }
+  appendMarkdown(t: string) {
+    this.value += t;
+    return this;
+  }
+}
+export class TreeItem {
+  id?: string;
+  description?: string;
+  tooltip?: unknown;
+  iconPath?: ThemeIcon;
+  command?: { command: string; title: string; arguments?: unknown[] };
+  contextValue?: string;
+  constructor(readonly label: string, readonly collapsibleState: TreeItemCollapsibleState = TreeItemCollapsibleState.None) {}
+}

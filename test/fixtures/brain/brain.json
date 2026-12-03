@@ -1,0 +1,43 @@
+{
+  "name": "Work",
+  "purpose": "Everything for my work: two projects, plus the people and reference they share.",
+  "sections": [
+    "inbox",
+    "people",
+    "reference",
+    "project-alpha",
+    "project-beta"
+  ],
+  "projects": [
+    {
+      "section": "project-alpha",
+      "name": "Project Alpha",
+      "status": "active"
+    },
+    {
+      "section": "project-beta",
+      "name": "Project Beta",
+      "status": "archived"
+    }
+  ],
+  "owner": {
+    "names": [
+      "Sam Lee",
+      "Sam"
+    ]
+  },
+  "skills": [
+    "file-a-note",
+    "answer-from-brain",
+    "daily-note",
+    "log-a-meeting",
+    "tasks",
+    "weekly-rollup",
+    "summarize-section",
+    "tidy-brain",
+    "projects",
+    "log-a-transcript"
+  ],
+  "agent": "all",
+  "schema_version": 1
+}
