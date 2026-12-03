@@ -4,6 +4,7 @@ import { ModeMemory, VIEW_TYPE } from './modes';
 import { LivePreviewProvider } from './previewProvider';
 import { LinkOpener } from './links';
 import { registerSourceFeatures } from './sourceFeatures';
+import { ProjectsModel, ProjectsTree, PROJECTS_VIEW, openAt } from './projectsView';
 import type { LinePos } from './core/protocol';
 
 const SCHEMES = new Set(['file', 'vscode-remote', 'vscode-vfs', 'untitled']);
@@ -100,6 +101,16 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   registerSourceFeatures(context, vault);
+
+  // The Projects panel: open tasks, where work lives and recent notes, per project.
+  const projects = new ProjectsModel(vault);
+  const tree = new ProjectsTree(projects);
+  context.subscriptions.push(
+    projects,
+    vscode.window.createTreeView(PROJECTS_VIEW, { treeDataProvider: tree, showCollapseAll: true }),
+    vscode.commands.registerCommand('dossier.projects.refresh', () => projects.refresh()),
+    vscode.commands.registerCommand('dossier.projects.open', (path: string, line: number) => openAt(projects, path, line)),
+  );
 }
 
 export function deactivate(): void {}

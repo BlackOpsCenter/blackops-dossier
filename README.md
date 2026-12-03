@@ -16,6 +16,18 @@ Built for notes kept in Git (an Obsidian vault, a BlackOps brain, a docs folder)
 - **Works in the plain text editor too.** Wiki links are clickable, hoverable and auto-completed there, so nothing breaks when Live Preview is off.
 - **Undo is VS Code's.** `Ctrl/Cmd+Z` undoes on the file itself, so it lines up with the text editor and Git.
 
+## Projects panel
+
+Click the Dossier icon in the activity bar for a **Projects** panel. For each project in a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format) it shows:
+
+- **Open tasks:** every unticked `- [ ]` task, oldest first, from TASKS.md (by its `### Project` heading), the project's notes, and daily notes (by their `## Project` heading). A task copied into several files shows once, and is gone as soon as any copy is ticked. Overdue tasks are red. Click one to open its note at that line.
+- **Where work lives:** `repo`, `branch`, `pr` and `key_notes` from the frontmatter of the project's overview note, "not set" where missing. Repos and PRs open in the browser; key notes open in Dossier.
+- **Recently touched:** notes changed in the last 7 days, newest first. Dossier asks git for the last commit of each note (and counts uncommitted changes as today), so a fresh `git pull` doesn't make everything look new. Outside a git repo it uses the note's `updated` date and the file's date. Daily notes and transcripts are left out.
+
+Tasks and notes that belong to no project (shared sections such as people, and TASKS.md's `### General`) go under **General**. Archived projects stay hidden unless they still have open tasks. A workspace with several `brain.json` files shows one entry per brain; a folder with none shows all its notes as one list.
+
+The panel reads local files only. It works with no BlackOps connection and never fetches anything.
+
 ## Look
 
 Out of the box the preview uses the BlackOps Dossier palette, light or dark to match VS Code, with a purple accent. Set `dossier.colors` to `editor` to use your VS Code theme's colors instead, or load an Obsidian theme as below.
@@ -44,22 +56,25 @@ Themes only style the Live Preview of Markdown files, never the rest of VS Code.
 | `dossier.readableLineLength` | `true` | Keep lines to a readable width, like Obsidian. |
 | `dossier.colors` | `dossier` | `dossier` uses the built-in BlackOps Dossier palette in light and dark; `editor` follows your VS Code theme. High-contrast themes always use the editor colors. |
 | `dossier.newNoteFolder` | `sameAsCurrent` | Where a note made from a missing link goes (`sameAsCurrent` or `workspaceRoot`). |
+| `dossier.projects.recentDays` | `7` | How many days back the Projects panel's Recently touched list goes. |
+| `dossier.projects.showArchived` | `false` | Show archived projects even when they have no open tasks. |
 
 New notes made from links are named in lowercase with hyphens (`hosting-choice.md`) and get the link text as their `title`.
 
-## Known limits (v0.1)
+## Known limits (v0.2)
 
 - Copilot inline suggestions and other editor extensions don't run inside Live Preview; switch to source for those.
 - Undo steps follow VS Code's grouping of edits, which can differ slightly from the text editor's.
 - No block references (`[[Note#^id]]` opens the note at the block, but `![[Note]]` note embeds don't render the other note's text yet).
 - No graph view, backlinks pane or Dataview queries.
+- The Projects panel shows a PR as a link, not its status, since Dossier never goes online. Ticking a task from the panel isn't supported yet: click it to open the note.
 
 ## Develop
 
 ```bash
 npm install
 npm run build      # bundles dist/extension.js and dist/webview.js
-npm test           # 35 tests: parsing, link resolution, the editor in jsdom, and file syncing against a mocked VS Code
+npm test           # 56 tests: parsing, link resolution, the editor in jsdom, and file syncing against a mocked VS Code
 npm run package    # makes blackops-dossier-<version>.vsix
 npm run demo       # demo.html: the real editor in a plain page, with a stand-in for VS Code
 ```

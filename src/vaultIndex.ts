@@ -1,13 +1,17 @@
 import * as vscode from 'vscode';
 import { NoteIndex, NoteEntry, makeExcerpt } from './core/resolve';
 import { parseFrontmatter } from './core/frontmatter';
+import { extractFacts, type NoteFacts } from './core/dashboard';
 
 const GLOB = '**/*.{md,markdown}';
-const EXCLUDE = '{**/node_modules/**,**/.git/**,**/.obsidian/**,**/.trash/**}';
+export const EXCLUDE = '{**/node_modules/**,**/.git/**,**/.obsidian/**,**/.trash/**}';
 
 /** Keeps a NoteIndex of every Markdown file in the workspace, by workspace-relative path. */
 export class VaultIndex implements vscode.Disposable {
   readonly index = new NoteIndex();
+  /** What the Projects panel needs from each note (tasks, dates, where work lives), by path. */
+  readonly facts = new Map<string, NoteFacts>();
+  private factKeys = new Map<string, string>();
   private uris = new Map<string, vscode.Uri>();
   private disposables: vscode.Disposable[] = [];
   private readonly changed = new vscode.EventEmitter<void>();
@@ -39,6 +43,8 @@ export class VaultIndex implements vscode.Disposable {
     const files = await vscode.workspace.findFiles(GLOB, EXCLUDE);
     for (const p of [...this.uris.keys()]) this.index.remove(p);
     this.uris.clear();
+    this.facts.clear();
+    this.factKeys.clear();
     await Promise.all(files.map((u) => this.readFile(u, false)));
     this.fire();
   }
@@ -72,14 +78,30 @@ export class VaultIndex implements vscode.Disposable {
     const prev = this.index.get(path);
     const entry: NoteEntry = { path, title: fm.title, aliases: fm.aliases, excerpt: makeExcerpt(text, fm.end) };
     this.uris.set(path, uri);
-    if (prev && prev.title === entry.title && prev.excerpt === entry.excerpt && prev.aliases.join('\u0000') === entry.aliases.join('\u0000')) return;
+    const factsChanged = this.setFacts(path, text);
+    if (prev && prev.title === entry.title && prev.excerpt === entry.excerpt && prev.aliases.join('\u0000') === entry.aliases.join('\u0000')) {
+      if (factsChanged && fire) this.fire();
+      return;
+    }
     this.index.upsert(entry);
     if (fire) this.fire();
+  }
+
+  /** Store a note's facts; true when they changed. */
+  private setFacts(path: string, text: string): boolean {
+    const facts = extractFacts(path, text);
+    const key = JSON.stringify(facts);
+    if (this.factKeys.get(path) === key) return false;
+    this.facts.set(path, facts);
+    this.factKeys.set(path, key);
+    return true;
   }
 
   private drop(uri: vscode.Uri): void {
     const path = this.pathOf(uri);
     this.index.remove(path);
+    this.facts.delete(path);
+    this.factKeys.delete(path);
     this.uris.delete(path);
     this.fire();
   }

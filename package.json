@@ -1,8 +1,8 @@
 {
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
-  "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, and theme.css support.",
-  "version": "0.1.1",
+  "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, and a Projects panel for BlackOps brains.",
+  "version": "0.2.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -28,11 +28,14 @@
     "obsidian",
     "vault",
     "notes",
-    "pkm"
+    "pkm",
+    "projects"
   ],
   "activationEvents": [
     "onLanguage:markdown",
-    "workspaceContains:**/*.md"
+    "workspaceContains:**/*.md",
+    "onView:dossier.projects",
+    "workspaceContains:**/brain.json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -76,6 +79,17 @@
         "command": "dossier.reindex",
         "title": "Rebuild Note Index",
         "category": "Dossier"
+      },
+      {
+        "command": "dossier.projects.refresh",
+        "title": "Refresh Projects",
+        "category": "Dossier",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dossier.projects.open",
+        "title": "Open Task or Note",
+        "category": "Dossier"
       }
     ],
     "menus": {
@@ -99,6 +113,17 @@
         {
           "command": "dossier.openSource",
           "when": "activeCustomEditorId == dossier.preview"
+        },
+        {
+          "command": "dossier.projects.open",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "dossier.projects.refresh",
+          "when": "view == dossier.projects",
+          "group": "navigation"
         }
       ]
     },
@@ -182,9 +207,45 @@
           ],
           "default": "sameAsCurrent",
           "description": "Where a note created from a missing [[link]] goes."
+        },
+        "dossier.projects.recentDays": {
+          "type": "number",
+          "default": 7,
+          "minimum": 1,
+          "description": "How many days back the Projects panel's Recently touched list goes."
+        },
+        "dossier.projects.showArchived": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show archived projects in the Projects panel even when they have no open tasks."
         }
       }
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "dossier",
+          "title": "Dossier",
+          "icon": "media/dossier-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "dossier": [
+        {
+          "id": "dossier.projects",
+          "name": "Projects",
+          "icon": "media/dossier-activity.svg",
+          "contextualTitle": "Dossier"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "dossier.projects",
+        "contents": "No Markdown notes in this workspace yet.\nOpen a folder of notes, or a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format)."
+      }
+    ]
   },
   "scripts": {
     "build": "node scripts/build.mjs",
