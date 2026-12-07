@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, and a Projects panel for BlackOps brains.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -427,7 +427,8 @@
               "label": "End of day",
               "prompt": "Use the daily-note skill to close today's daily note and file what its log holds.",
               "send": true,
-              "place": "title"
+              "place": "title",
+              "newChat": true
             },
             {
               "id": "weeklyRollup",
@@ -458,7 +459,7 @@
               "place": "project"
             }
           ],
-          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
+          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `newChat: true` starts a fresh chat for the prompt (End of day does by default). `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
           "items": {
             "type": "object",
             "required": [
@@ -488,6 +489,10 @@
                   "project"
                 ],
                 "default": "menu"
+              },
+              "newChat": {
+                "type": "boolean",
+                "description": "Start a fresh Copilot Chat for this prompt instead of adding it to the chat that's open. On for End of day unless you set it."
               }
             }
           }

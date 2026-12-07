@@ -56,7 +56,7 @@ Buttons on the panel start one of the brain's skills in Copilot Chat, in agent m
 
 With more than one brain in the workspace, a button asks which brain and names it in the prompt. Where there's no Copilot Chat, or `dossier.skills.sendTo` is `clipboard`, the prompt is copied for you to paste into any agent, such as Claude Code.
 
-Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
+Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending), `newChat` (true starts a fresh chat for the prompt; End of Day does this by default) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
 
 ## Look
 

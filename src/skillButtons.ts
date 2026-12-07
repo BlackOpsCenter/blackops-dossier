@@ -4,6 +4,8 @@ import type { BrainView, ProjectView } from './core/dashboard';
 
 /** VS Code's command that opens Copilot Chat, optionally with a prompt. */
 export const CHAT_OPEN = 'workbench.action.chat.open';
+/** VS Code's command that starts a fresh chat session in place of the open one. */
+export const CHAT_NEW = 'workbench.action.chat.newChat';
 
 /** The built-in buttons that have a command of their own. */
 export const FIXED: Record<string, string> = {
@@ -30,14 +32,24 @@ export function skillButtons(): SkillButton[] {
 
 /**
  * Open chat in agent mode with the prompt, sent at once or left for the user to finish.
+ * With newChat, start a fresh chat first; where VS Code has no New Chat command, the open chat is used.
  * Without a chat (no Copilot, or the setting says so), copy the prompt instead.
  */
-export async function sendToChat(text: string, send: boolean, label: string): Promise<'chat' | 'clipboard'> {
+export async function sendToChat(text: string, send: boolean, label: string, newChat = false): Promise<'chat' | 'clipboard'> {
   const target = vscode.workspace.getConfiguration('dossier.skills').get<string>('sendTo', 'chat');
   if (target !== 'clipboard') {
     const commands = await vscode.commands.getCommands(true);
     if (commands.includes(CHAT_OPEN)) {
       try {
+        if (newChat && commands.includes(CHAT_NEW)) {
+          try {
+            // Show the Chat view first so New Chat clears it, not an inline chat that had focus last.
+            await vscode.commands.executeCommand(CHAT_OPEN);
+            await vscode.commands.executeCommand(CHAT_NEW);
+          } catch {
+            // No fresh chat: the prompt goes to the open one.
+          }
+        }
         await vscode.commands.executeCommand(CHAT_OPEN, { query: text, isPartialQuery: !send, mode: 'agent' });
         return 'chat';
       } catch {
@@ -74,7 +86,7 @@ export async function runSkill(source: BrainSource, skill: SkillButton, target?:
     brain = picked;
   }
   const text = buildPrompt(skill, { project: target?.project.name, section: target?.project.section ?? undefined, brain });
-  return sendToChat(text, skill.send, skill.label);
+  return sendToChat(text, skill.send, skill.label, skill.newChat);
 }
 
 async function pickSkill(list: SkillButton[], placeHolder: string): Promise<SkillButton | undefined> {
