@@ -196,12 +196,12 @@ export class WorkEditor {
       .filter((n) => !have.has(n.stem.toLowerCase()) || (current && linkTarget(current).toLowerCase() === n.stem.toLowerCase()))
       // This project's notes first, then the rest of the brain, each by title.
       .sort((a, b) => Number(!!inProject && !a.facts.path.startsWith(inProject)) - Number(!!inProject && !b.facts.path.startsWith(inProject)) || a.title.localeCompare(b.title));
-    const items = notes.map<vscode.QuickPickItem & { link: string }>((n) => ({
+    const items = notes.map<NoteItem>((n) => ({
       label: `$(note) ${n.title}`,
-      description: n.facts.path.slice(prefix.length, n.facts.path.lastIndexOf('/')) || undefined,
+      description: n.facts.path.slice(prefix.length, n.facts.path.lastIndexOf('/')),
       link: n.title.toLowerCase() === n.stem.toLowerCase() ? `[[${n.stem}]]` : `[[${n.stem}|${n.title}]]`,
     }));
-    const picked = await vscode.window.showQuickPick(items, {
+    const picked = await vscode.window.showQuickPick<NoteItem>(items, {
       title: `Key note for ${project.name}`,
       placeholder: items.length ? 'Pick a note' : 'No other notes in this brain yet',
       matchOnDescription: true,
@@ -256,6 +256,10 @@ export function overviewTemplate(name: string, section: string, today: string): 
 }
 
 // ---------------------------------------------------------------------------
+
+interface NoteItem extends vscode.QuickPickItem {
+  link: string;
+}
 
 interface ValueItem extends vscode.QuickPickItem {
   value: string;
