@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, and a Projects panel for BlackOps brains.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -132,6 +132,30 @@
         "command": "dossier.skills.runOnProject",
         "title": "Run a Skill on This Project…",
         "category": "Dossier"
+      },
+      {
+        "command": "dossier.work.edit",
+        "title": "Edit",
+        "category": "Dossier",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "dossier.work.addKeyNote",
+        "title": "Add Key Note",
+        "category": "Dossier",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dossier.work.addAnother",
+        "title": "Add Another",
+        "category": "Dossier",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dossier.work.remove",
+        "title": "Remove",
+        "category": "Dossier",
+        "icon": "$(close)"
       }
     ],
     "menus": {
@@ -166,6 +190,22 @@
         },
         {
           "command": "dossier.skills.runOnProject",
+          "when": "false"
+        },
+        {
+          "command": "dossier.work.edit",
+          "when": "false"
+        },
+        {
+          "command": "dossier.work.addKeyNote",
+          "when": "false"
+        },
+        {
+          "command": "dossier.work.addAnother",
+          "when": "false"
+        },
+        {
+          "command": "dossier.work.remove",
           "when": "false"
         }
       ],
@@ -216,6 +256,41 @@
           "command": "dossier.skills.runOnProject",
           "when": "view == dossier.projects && viewItem == project && dossier.skills.moreOnProject",
           "group": "1_skills@2"
+        },
+        {
+          "command": "dossier.work.edit",
+          "when": "view == dossier.projects && viewItem =~ /^(workField|workFieldEmpty|keyNote)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "dossier.work.remove",
+          "when": "view == dossier.projects && viewItem =~ /^(workField|keyNote)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "dossier.work.addKeyNote",
+          "when": "view == dossier.projects && viewItem =~ /^(workGroup|keyNotesEmpty)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "dossier.work.edit",
+          "when": "view == dossier.projects && viewItem =~ /^(workField|workFieldEmpty|keyNote)$/",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "dossier.work.addAnother",
+          "when": "view == dossier.projects && viewItem == workField",
+          "group": "1_edit@2"
+        },
+        {
+          "command": "dossier.work.addKeyNote",
+          "when": "view == dossier.projects && viewItem =~ /^(workGroup|keyNotesEmpty|keyNote)$/",
+          "group": "1_edit@3"
+        },
+        {
+          "command": "dossier.work.remove",
+          "when": "view == dossier.projects && viewItem =~ /^(workField|keyNote)$/",
+          "group": "1_edit@4"
         }
       ]
     },
@@ -250,7 +325,7 @@
         "dossier.tasks.addDoneDate": {
           "type": "boolean",
           "default": true,
-          "description": "Add \u2705 YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
+          "description": "Add ✅ YYYY-MM-DD when a task is checked and remove it when unchecked (Obsidian Tasks format)."
         },
         "dossier.previewFolders": {
           "type": "array",
@@ -310,6 +385,19 @@
           "type": "boolean",
           "default": false,
           "description": "Show archived projects in the Projects panel even when they have no open tasks."
+        },
+        "dossier.projects.gitHost": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Your git server, for example `https://gitlab.example.com`. Short repo names such as `group/repo` link there, and the panel drops it from what it shows. Empty means GitHub."
+        },
+        "dossier.projects.repoFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Folders that hold your clones, for example `~/code`, listed when you pick a repo in the Projects panel. Clones open in this window are always listed."
         },
         "dossier.skills.sendTo": {
           "type": "string",

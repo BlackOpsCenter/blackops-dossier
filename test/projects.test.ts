@@ -58,7 +58,7 @@ describe('Projects panel tree', () => {
       'Project Alpha kickoff 2026-12-01 | key note',
     ]);
     expect((t.getTreeItem(work[2]) as any).command.command).toBe('vscode.open');
-    expect((t.getTreeItem(work[1]) as any).command).toBeUndefined();
+    expect((t.getTreeItem(work[1]) as any).command).toMatchObject({ command: 'dossier.work.edit', arguments: [work[1]] });
     expect((t.getTreeItem(work[3]) as any).command).toMatchObject({ command: 'dossier.followLink', arguments: ['Hosting choice', null, 'file:///brain/sections/project-alpha/project-alpha-overview.md'] });
   });
 

@@ -21,12 +21,29 @@ Built for notes kept in Git (an Obsidian vault, a BlackOps brain, a docs folder)
 Click the BlackOps Dossier icon (the BlackOps dish) in the activity bar for a **Projects** panel. For each project in a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format) it shows:
 
 - **Open tasks:** every unticked `- [ ]` task, oldest first, from TASKS.md (by its `### Project` heading), the project's notes, and daily notes (by their `## Project` heading). A task copied into several files shows once, and is gone as soon as any copy is ticked. Overdue tasks are red. Click one to open its note at that line.
-- **Where work lives:** `repo`, `branch`, `pr` and `key_notes` from the frontmatter of the project's overview note, "not set" where missing. Repos and PRs open in the browser; key notes open in Dossier.
+- **Where work lives:** `repo`, `branch`, `pr` and `key_notes` from the frontmatter of the project's overview note, "not set" where missing. Repos and PRs open in the browser; key notes open in Dossier. Edit them right in the panel (see below).
 - **Recently touched:** notes changed in the last 7 days, newest first. Dossier asks git for the last commit of each note (and counts uncommitted changes as today), so a fresh `git pull` doesn't make everything look new. Outside a git repo it uses the note's `updated` date and the file's date. Daily notes and transcripts are left out.
 
 Tasks and notes that belong to no project (shared sections such as people, and TASKS.md's `### General`) go under **General**. Archived projects stay hidden unless they still have open tasks. A workspace with several `brain.json` files shows one entry per brain; a folder with none shows all its notes as one list.
 
-The panel reads local files only. It works with no BlackOps connection and never fetches anything.
+The panel reads local files only. It works with no BlackOps connection. The one thing that goes to the network is the branch picker, below, when you open it.
+
+### Editing where work lives
+
+Hover a row under **Where work lives**:
+
+- **Pencil** on Repo, Branch, PR or a key note changes it. Click a row that says "not set" to set it.
+- **+** on the group adds a key note. Right-click a repo, branch or PR for **Add Another**.
+- **x** removes a value, with an Undo button.
+
+Each change is saved to the frontmatter of the project's overview note (`sections/<project>/<project>-overview.md` is made if the project has none). Every other line of the note is left as it was.
+
+- **Repo** lists the clones open in this window and in the folders you list in `dossier.projects.repoFolders` (for example `~/code`), with their GitLab or GitHub remote. Or type a name (`group/subgroup/repo`) or URL. A login or token in a pasted URL is taken out before it's saved.
+- **Branch** lists the branches of the repo's clone and, by `git ls-remote`, the branches on the server. It uses the git login your machine already has, needs no token or other extension, and never prompts. Type a branch if it isn't listed.
+- **Key note** lists the brain's notes, this project's first, and saves a `[[file|Title]]` link.
+- **PR** takes a pull request or merge request URL.
+
+For GitLab, set `dossier.projects.gitHost` to your server (for example `https://gitlab.example.com`). Short repo names then link there, and merge requests show as `!42`.
 
 ### Skill buttons
 

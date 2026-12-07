@@ -120,3 +120,87 @@ export function readFields(text: string, keys: readonly string[]): Record<string
   }
   return out;
 }
+
+/** A YAML scalar as Dossier writes it: plain where that's safe, double-quoted otherwise. */
+export function yamlScalar(value: string): string {
+  const v = value.trim();
+  const plain =
+    v !== '' &&
+    !/^[-?:,\[\]{}#&*!|>'"%@`]/.test(v) &&
+    !/:(\s|$)/.test(v) &&
+    !/\s#/.test(v) &&
+    !/^(true|false|yes|no|on|off|null|~)$/i.test(v) &&
+    !/^[-+]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(v);
+  return plain ? v : '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+
+export interface FieldEdit {
+  /** Replace text[start, end) with `insert`. */
+  start: number;
+  end: number;
+  insert: string;
+}
+
+/**
+ * The edit that sets a top-level frontmatter key, keeping every other line as
+ * it is. `values` empty removes the key. One value is written as a scalar
+ * unless `list` is set or the key already holds a list; more are a block list.
+ * A note with no frontmatter gets a block at the top.
+ */
+export function setFieldEdit(text: string, key: string, values: string[], opts: { list?: boolean } = {}): FieldEdit {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const clean = values.map((v) => v.trim()).filter(Boolean);
+  const split = splitFrontmatter(text);
+  const render = (asList: boolean) => {
+    if (!clean.length) return [];
+    if (!asList && clean.length === 1) return [`${key}: ${yamlScalar(clean[0])}`];
+    return [`${key}:`, ...clean.map((v) => `  - ${yamlScalar(v)}`)];
+  };
+
+  if (!split) {
+    const lines = render(!!opts.list);
+    if (!lines.length) return { start: 0, end: 0, insert: '' };
+    return { start: 0, end: 0, insert: ['---', ...lines, '---', ''].join(nl) };
+  }
+
+  const firstLineEnd = text.indexOf('\n') + 1;
+  const yamlStart = firstLineEnd;
+  const lines = split.yaml.split(/\r?\n/);
+  // The yaml block ends with the newline before the closing fence; split leaves a trailing ''.
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  const keyRe = new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':(.*)$');
+  const at = lines.findIndex((l) => keyRe.test(l));
+
+  let out: string[];
+  if (at === -1) {
+    out = [...lines, ...render(!!opts.list)];
+  } else {
+    const rest = keyRe.exec(lines[at])![1].trim();
+    let last = at;
+    let wasList = rest.startsWith('[');
+    if (!rest) {
+      // A block list or nested value: every following item, indented or blank line.
+      for (let j = at + 1; j < lines.length; j++) {
+        if (/^\s*-\s/.test(lines[j]) || /^\s*-$/.test(lines[j])) {
+          wasList = true;
+          last = j;
+        } else if (/^\s+\S/.test(lines[j])) {
+          last = j;
+        } else if (/^\s*$/.test(lines[j])) {
+          continue;
+        } else {
+          break;
+        }
+      }
+    }
+    out = [...lines.slice(0, at), ...render(!!opts.list || wasList), ...lines.slice(last + 1)];
+  }
+  const yaml = out.length ? out.join(nl) + nl : '';
+  return { start: yamlStart, end: yamlStart + split.yaml.length, insert: yaml };
+}
+
+/** `text` with the key set (see setFieldEdit). */
+export function setField(text: string, key: string, values: string[], opts: { list?: boolean } = {}): string {
+  const e = setFieldEdit(text, key, values, opts);
+  return text.slice(0, e.start) + e.insert + text.slice(e.end);
+}

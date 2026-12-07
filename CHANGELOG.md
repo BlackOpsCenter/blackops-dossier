@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Edit "Where work lives" from the Projects panel: a pencil on Repo, Branch and PR, a + on the group to add a key note, and an x to remove one (with Undo). Changes are written to the frontmatter of the project's overview note, which is made if the project has none.
+- Repo picker: clones open in this window, plus folders listed in the new `dossier.projects.repoFolders` setting. Type a name or URL instead if it isn't there; logins and tokens in a pasted URL are never written to the note.
+- Branch picker: the clone's branches and, through `git ls-remote` with the git login you already have, the branches on the server. No token and no other extension. This is the only time the panel goes to the network, and it never prompts for a password.
+- Key note picker: the brain's notes, this project's first, written as `[[file|Title]]` links.
+- GitLab: set `dossier.projects.gitHost` (for example `https://gitlab.example.com`) and short names like `group/subgroup/repo` link there. Merge requests show as `!42`.
+
 ## 0.3.0
 
 - Skill buttons on the Projects panel start a brain skill in Copilot Chat (agent mode): Start My Day and End of Day in the title bar, Weekly Rollup, Tidy Brain and Log a Transcript in the `...` menu, Catch Me Up on a project's right-click menu, and Run a Skill… for every button.
