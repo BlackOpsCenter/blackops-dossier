@@ -85,6 +85,16 @@ export class FakeDocument {
     for (let i = 0; i < p.line; i++) o += lines[i].length + sep;
     return o + p.character;
   }
+  positionAt(offset: number) {
+    const sep = this.eol === EndOfLine.CRLF ? 2 : 1;
+    const lines = this.lines();
+    let o = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (offset <= o + lines[i].length) return new Position(i, offset - o);
+      o += lines[i].length + sep;
+    }
+    return new Position(lines.length - 1, lines[lines.length - 1].length);
+  }
   validatePosition(p: Position) {
     const lines = this.lines();
     const line = Math.min(Math.max(p.line, 0), lines.length - 1);
@@ -124,6 +134,9 @@ export const workspace = {
     return true;
   },
   fs: { readFile: async () => new Uint8Array() },
+  async openTextDocument(uri: Uri) {
+    return docs.get(uri.toString())!;
+  },
   asRelativePath: (u: Uri) => u.path.replace(/^\/vault\//, ''),
 };
 
@@ -131,6 +144,7 @@ export const window = {
   showWarningMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
   showInformationMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
   showQuickPick: async (..._a: unknown[]): Promise<unknown> => undefined,
+  setStatusBarMessage: (..._a: unknown[]) => new Disposable(() => {}),
 };
 export const commands = {
   executeCommand: async (..._a: unknown[]): Promise<unknown> => undefined,

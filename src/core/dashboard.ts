@@ -278,7 +278,7 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function titleOf(facts: NoteFacts): string {
+export function titleOf(facts: Pick<NoteFacts, 'title' | 'path'>): string {
   if (facts.title) return facts.title;
   const file = facts.path.slice(facts.path.lastIndexOf('/') + 1);
   return file.replace(/\.(md|markdown)$/i, '');

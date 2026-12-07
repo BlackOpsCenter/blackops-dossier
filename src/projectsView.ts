@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { VaultIndex, EXCLUDE } from './vaultIndex';
 import { gitTouched } from './gitActivity';
 import { isoDate } from './core/tasks';
-import { addDays, buildViews, parseBrainJson, type Brain, type BrainView, type DashTask, type ProjectView, type RecentNote } from './core/dashboard';
+import { addDays, buildViews, parseBrainJson, type Brain, type BrainView, type DashTask, type ProjectView, type RecentNote, type WorkField } from './core/dashboard';
+import { repoWebUrl, shortRepoText } from './core/gitRemote';
 
 export const PROJECTS_VIEW = 'dossier.projects';
 
@@ -41,7 +42,12 @@ export class ProjectsModel implements vscode.Disposable {
 
   get settings() {
     const c = vscode.workspace.getConfiguration('dossier.projects');
-    return { recentDays: Math.max(1, c.get<number>('recentDays', 7)), showArchived: c.get<boolean>('showArchived', false) };
+    return {
+      recentDays: Math.max(1, c.get<number>('recentDays', 7)),
+      showArchived: c.get<boolean>('showArchived', false),
+      gitHost: c.get<string>('gitHost', '').trim(),
+      repoFolders: c.get<string[]>('repoFolders', []).filter((f) => typeof f === 'string' && f.trim()),
+    };
   }
 
   /** Re-read brain.json files and git, then redraw. */
@@ -133,7 +139,8 @@ export class ProjectsModel implements vscode.Disposable {
     this.touched = out;
   }
 
-  private folderOf(brain: Brain): vscode.Uri | undefined {
+  /** The folder a brain lives in. */
+  folderOf(brain: Brain): vscode.Uri | undefined {
     const folders = vscode.workspace.workspaceFolders ?? [];
     if (!folders.length) return undefined;
     if (folders.length === 1) return brain.root ? vscode.Uri.joinPath(folders[0].uri, brain.root) : folders[0].uri;
@@ -155,15 +162,15 @@ export type Node =
   | { kind: 'project'; brain: BrainView; project: ProjectView }
   | { kind: 'group'; group: 'tasks' | 'work' | 'recent'; brain: BrainView; project: ProjectView }
   | { kind: 'task'; task: DashTask }
-  | { kind: 'field'; label: string; value?: string; icon: string; href?: string; tooltip?: string }
-  | { kind: 'keynote'; target: string; from?: string }
+  | { kind: 'field'; field: WorkField; label: string; value?: string; index: number; icon: string; href?: string; tooltip?: string; brain: BrainView; project: ProjectView }
+  | { kind: 'keynote'; target: string; text?: string; raw: string; index: number; from?: string; brain: BrainView; project: ProjectView }
   | { kind: 'recent'; note: RecentNote }
   | { kind: 'empty'; label: string };
 
 export interface ViewSource {
   getViews(): BrainView[];
   uriOf(path: string): vscode.Uri | undefined;
-  readonly settings: { recentDays: number };
+  readonly settings: { recentDays: number; gitHost?: string };
   onDidChange: vscode.Event<void>;
 }
 
@@ -192,7 +199,7 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node> {
         return groups;
       }
       case 'group':
-        return this.groupChildren(node.group, node.project);
+        return this.groupChildren(node.group, node.project, node.brain);
       default:
         return [];
     }
@@ -204,19 +211,33 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node> {
     return nodes;
   }
 
-  private groupChildren(group: 'tasks' | 'work' | 'recent', p: ProjectView): Node[] {
+  private groupChildren(group: 'tasks' | 'work' | 'recent', p: ProjectView, brain: BrainView): Node[] {
     if (group === 'tasks') return p.tasks.length ? p.tasks.map((task) => ({ kind: 'task', task })) : [{ kind: 'empty', label: 'No open tasks' }];
     if (group === 'recent') {
       return p.recent.length ? p.recent.map((note) => ({ kind: 'recent', note })) : [{ kind: 'empty', label: `Nothing in the last ${this.source.settings.recentDays} days` }];
     }
     const w = p.work;
-    const hint = w?.notePath ? undefined : "Add repo, branch, pr and key_notes to the project's overview note.";
-    const field = (label: string, icon: string, values: string[] | undefined, link: (v: string) => string | undefined): Node[] =>
-      values && values.length ? values.map((v) => ({ kind: 'field', label, value: v, icon, href: link(v), tooltip: v })) : [{ kind: 'field', label, icon, tooltip: hint }];
+    const host = this.source.settings.gitHost;
+    const hint = w?.notePath ? 'Click the pencil to set it.' : "Not set. Setting it writes to the project's overview note, made if missing.";
+    const field = (f: WorkField, label: string, icon: string, values: string[] | undefined, link: (v: string) => string | undefined): Node[] =>
+      values && values.length
+        ? values.map((v, index) => ({ kind: 'field', field: f, label, value: v, index, icon, href: link(v), tooltip: v, brain, project: p }))
+        : [{ kind: 'field', field: f, label, index: 0, icon, tooltip: hint, brain, project: p }];
     const keyNotes: Node[] = w?.keyNotes.length
-      ? w.keyNotes.map((k) => ({ kind: 'keynote', target: k.replace(/^\[\[/, '').replace(/\]\]$/, '').split('|')[0].split('#')[0].trim(), from: w.notePath }))
-      : [{ kind: 'field', label: 'Key notes', icon: 'note', tooltip: hint }];
-    return [...field('Repo', 'repo', w?.repo, repoUrl), ...field('Branch', 'git-branch', w?.branch, () => undefined), ...field('PR', 'git-pull-request', w?.pr, webUrl), ...keyNotes];
+      ? w.keyNotes.map((raw, index) => {
+          const inner = raw.replace(/^\[\[/, '').replace(/\]\]$/, '');
+          const bar = inner.indexOf('|');
+          const target = (bar === -1 ? inner : inner.slice(0, bar)).split('#')[0].trim();
+          const text = bar === -1 ? undefined : inner.slice(bar + 1).trim() || undefined;
+          return { kind: 'keynote', target, text, raw, index, from: w.notePath, brain, project: p } as Node;
+        })
+      : [{ kind: 'field', field: 'key_notes', label: 'Key notes', index: 0, icon: 'note', tooltip: hint, brain, project: p }];
+    return [
+      ...field('repo', 'Repo', 'repo', w?.repo, (v) => repoUrl(v, host)),
+      ...field('branch', 'Branch', 'git-branch', w?.branch, () => undefined),
+      ...field('pr', 'PR', 'git-pull-request', w?.pr, webUrl),
+      ...keyNotes,
+    ];
   }
 
   getTreeItem(node: Node): vscode.TreeItem {
@@ -247,6 +268,7 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node> {
         item.iconPath = new vscode.ThemeIcon(icons[node.group]);
         if (node.group === 'tasks') item.description = String(node.project.tasks.length);
         if (node.group === 'recent') item.description = String(node.project.recent.length);
+        if (node.group === 'work') item.contextValue = 'workGroup';
         return item;
       }
       case 'task': {
@@ -271,15 +293,20 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node> {
       case 'field': {
         const item = new vscode.TreeItem(node.label, C.None);
         item.iconPath = new vscode.ThemeIcon(node.icon, node.value ? undefined : new vscode.ThemeColor('disabledForeground'));
-        item.description = node.value ? displayValue(node.label, node.value) : 'not set';
+        item.description = node.value ? displayValue(node.label, node.value, this.source.settings.gitHost) : 'not set';
         item.tooltip = node.tooltip;
+        item.contextValue = node.field === 'key_notes' ? 'keyNotesEmpty' : node.value ? 'workField' : 'workFieldEmpty';
         if (node.href) item.command = { command: 'vscode.open', title: 'Open', arguments: [vscode.Uri.parse(node.href)] };
+        else if (node.field === 'key_notes') item.command = { command: 'dossier.work.addKeyNote', title: 'Add a key note', arguments: [node] };
+        else item.command = { command: 'dossier.work.edit', title: 'Edit', arguments: [node] };
         return item;
       }
       case 'keynote': {
-        const item = new vscode.TreeItem(node.target, C.None);
+        const item = new vscode.TreeItem(node.text ?? node.target, C.None);
         item.iconPath = new vscode.ThemeIcon('note');
         item.description = 'key note';
+        item.tooltip = node.raw;
+        item.contextValue = 'keyNote';
         const from = node.from && this.source.uriOf(node.from);
         if (from) item.command = { command: 'dossier.followLink', title: 'Open', arguments: [node.target, null, from.toString()] };
         return item;
@@ -319,19 +346,14 @@ function webUrl(v: string): string | undefined {
   return /^https?:\/\//i.test(v) ? v : undefined;
 }
 
-/** A repo URL as given, or owner/name as a GitHub URL. */
-export function repoUrl(v: string): string | undefined {
-  if (/^https?:\/\//i.test(v)) return v;
-  if (/^github\.com\/[\w.-]+\/[\w.-]+$/i.test(v)) return 'https://' + v;
-  if (/^[\w.-]+\/[\w.-]+$/.test(v)) return 'https://github.com/' + v;
-  return undefined;
+/** A repo's web page: a URL as given (minus any login in it), or a short name like `group/repo` on `host` (GitHub when not set). */
+export function repoUrl(v: string, host?: string): string | undefined {
+  return repoWebUrl(v, host);
 }
 
-/** Shorter text for the panel: no scheme or github.com, and "#42" for a pull request. */
-export function displayValue(label: string, v: string): string {
-  let s = v.replace(/^https?:\/\//i, '').replace(/^(www\.)?github\.com\//i, '').replace(/\.git$/, '');
-  if (label === 'PR') s = s.replace(/\/pulls?\/(\d+).*$/, ' #$1');
-  return s;
+/** Shorter text for the panel: no scheme or host, "#42" for a pull request and "!42" for a merge request. */
+export function displayValue(label: string, v: string, host?: string): string {
+  return shortRepoText(label, v, host);
 }
 
 /** Open a note at a line (Live Preview takes over where the note was left in it). */
