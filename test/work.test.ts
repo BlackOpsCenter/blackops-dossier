@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
@@ -6,7 +6,8 @@ import { setField, yamlScalar } from '../src/core/frontmatter';
 import { parseLsRemoteHeads, repoKey, repoWebUrl, shortRepoText } from '../src/core/gitRemote';
 import { buildViews, extractFacts, parseBrainJson } from '../src/core/dashboard';
 import { ProjectsTree, displayValue, repoUrl, type Node } from '../src/projectsView';
-import { WorkEditor, linkTarget, overviewTemplate, stripLogin } from '../src/workEditor';
+import { WorkEditor, linkTarget, overviewTemplate, registerWorkEditing, stripLogin } from '../src/workEditor';
+import * as mock from './mocks/vscode';
 import { FakeDocument, docs } from './mocks/vscode';
 
 const NOTE = `---
@@ -185,5 +186,22 @@ describe('editing where work lives', () => {
 
   it('makes an overview note in the brain format', () => {
     expect(overviewTemplate('Hotels', 'hotels', '2026-12-07')).toBe('---\ntitle: Hotels overview\nsection: hotels\ntags: [project, overview]\ncreated: 2026-12-07\nupdated: 2026-12-07\n---\n\n# Hotels overview\n');
+  });
+});
+
+describe('edit commands', () => {
+  it('registers every edit command the manifest names, and its menus name no others', async () => {
+    const ids: string[] = [];
+    const spy = vi.spyOn(mock.commands, 'registerCommand').mockImplementation((id: any) => {
+      ids.push(id);
+      return { dispose() {} } as any;
+    });
+    registerWorkEditing({ subscriptions: [] } as any, { settings: { gitHost: '', repoFolders: [] } } as any, { facts: new Map() } as any);
+    spy.mockRestore();
+    const manifest = (await import('../package.json')).default as any;
+    const declared = manifest.contributes.commands.map((c: any) => c.command).filter((c: string) => c.startsWith('dossier.work.'));
+    expect(ids.sort()).toEqual(declared.sort());
+    const inMenus = manifest.contributes.menus['view/item/context'].map((m: any) => m.command).filter((c: string) => c.startsWith('dossier.work.'));
+    for (const c of inMenus) expect(declared).toContain(c);
   });
 });
