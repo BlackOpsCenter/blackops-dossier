@@ -12,15 +12,17 @@ export interface SkillButton {
   send: boolean;
   /** Where the button shows: the panel's title bar, its ... menu, or a project's right-click menu. */
   place: SkillPlace;
+  /** Start a fresh chat for the prompt instead of adding it to the chat that's open. */
+  newChat: boolean;
 }
 
 export const DEFAULT_SKILLS: SkillButton[] = [
-  { id: 'startDay', label: 'Start my day', prompt: "Use the daily-note skill to start my day: open today's daily note with my focus and open tasks.", send: true, place: 'title' },
-  { id: 'endDay', label: 'End of day', prompt: "Use the daily-note skill to close today's daily note and file what its log holds.", send: true, place: 'title' },
-  { id: 'weeklyRollup', label: 'Weekly rollup', prompt: "Use the weekly-rollup skill to write this week's rollup.", send: true, place: 'menu' },
-  { id: 'tidyBrain', label: 'Tidy brain', prompt: 'Use the tidy-brain skill to check this brain and fix what can be fixed.', send: true, place: 'menu' },
-  { id: 'logTranscript', label: 'Log a transcript', prompt: 'Use the log-a-transcript skill to log this transcript: ', send: false, place: 'menu' },
-  { id: 'catchUp', label: 'Catch me up', prompt: 'Use the summarize-section skill to catch me up on the {project} project (section {section}).', send: true, place: 'project' },
+  { id: 'startDay', label: 'Start my day', prompt: "Use the daily-note skill to start my day: open today's daily note with my focus and open tasks.", send: true, place: 'title', newChat: false },
+  { id: 'endDay', label: 'End of day', prompt: "Use the daily-note skill to close today's daily note and file what its log holds.", send: true, place: 'title', newChat: true },
+  { id: 'weeklyRollup', label: 'Weekly rollup', prompt: "Use the weekly-rollup skill to write this week's rollup.", send: true, place: 'menu', newChat: false },
+  { id: 'tidyBrain', label: 'Tidy brain', prompt: 'Use the tidy-brain skill to check this brain and fix what can be fixed.', send: true, place: 'menu', newChat: false },
+  { id: 'logTranscript', label: 'Log a transcript', prompt: 'Use the log-a-transcript skill to log this transcript: ', send: false, place: 'menu', newChat: false },
+  { id: 'catchUp', label: 'Catch me up', prompt: 'Use the summarize-section skill to catch me up on the {project} project (section {section}).', send: true, place: 'project', newChat: false },
 ];
 
 const PLACES: SkillPlace[] = ['title', 'menu', 'project'];
@@ -28,7 +30,7 @@ const PLACES: SkillPlace[] = ['title', 'menu', 'project'];
 /**
  * Read the dossier.skills.buttons setting. Entries without a label or prompt are dropped;
  * anything that isn't a list gives the defaults. An entry may reuse a built-in id to change
- * that button's prompt.
+ * that button's prompt. Without its own newChat, End of day starts a fresh chat and the rest don't.
  */
 export function readSkillButtons(raw: unknown): SkillButton[] {
   if (!Array.isArray(raw)) return DEFAULT_SKILLS;
@@ -44,7 +46,8 @@ export function readSkillButtons(raw: unknown): SkillButton[] {
     if (seen.has(id)) id = `${id}-${i + 1}`;
     seen.add(id);
     const place = PLACES.includes(e.place as SkillPlace) ? (e.place as SkillPlace) : 'menu';
-    out.push({ id, label, prompt, send: e.send !== false, place });
+    const newChat = typeof e.newChat === 'boolean' ? e.newChat : id === 'endDay';
+    out.push({ id, label, prompt, send: e.send !== false, place, newChat });
   });
   return out;
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- End of Day now starts a fresh Copilot Chat for its prompt instead of adding it to the chat that's already open. Any skill button can do the same with `newChat: true` in `dossier.skills.buttons` (set `newChat: false` on End of Day to keep the old way). Where VS Code has no New Chat command, the prompt goes to the open chat as before.
+
 ## 0.4.0
 
 - Edit "Where work lives" from the Projects panel: a pencil on Repo, Branch and PR, a + on the group to add a key note, and an x to remove one (with Undo). Changes are written to the frontmatter of the project's overview note, which is made if the project has none.

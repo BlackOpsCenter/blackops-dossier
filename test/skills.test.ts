@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { DEFAULT_SKILLS, buildPrompt, readSkillButtons } from '../src/core/skills';
-import { CHAT_OPEN, contextKeys, registerSkillButtons, runSkill, sendToChat } from '../src/skillButtons';
+import { CHAT_NEW, CHAT_OPEN, contextKeys, registerSkillButtons, runSkill, sendToChat } from '../src/skillButtons';
 import type { BrainView, ProjectView } from '../src/core/dashboard';
 
 const mock = vscode as any;
@@ -35,10 +35,25 @@ describe('reading the skill buttons setting', () => {
       { id: 'startDay', label: 'Twice', prompt: 'Again', place: 'nowhere' },
     ]);
     expect(out).toEqual([
-      { id: 'custom1', label: 'Plan sprint', prompt: 'Use the sprint skill.', send: true, place: 'menu' },
-      { id: 'startDay', label: 'Morning', prompt: 'Start my day, short version.', send: false, place: 'title' },
-      { id: 'startDay-5', label: 'Twice', prompt: 'Again', send: true, place: 'menu' },
+      { id: 'custom1', label: 'Plan sprint', prompt: 'Use the sprint skill.', send: true, place: 'menu', newChat: false },
+      { id: 'startDay', label: 'Morning', prompt: 'Start my day, short version.', send: false, place: 'title', newChat: false },
+      { id: 'startDay-5', label: 'Twice', prompt: 'Again', send: true, place: 'menu', newChat: false },
     ]);
+  });
+
+  it('starts End of day in a fresh chat unless the entry says otherwise, and lets any button opt in', () => {
+    expect(DEFAULT_SKILLS.filter((s) => s.newChat).map((s) => s.id)).toEqual(['endDay']);
+    const out = readSkillButtons([
+      { id: 'endDay', label: 'End of day', prompt: 'Close the day.' },
+      { id: 'endDay', label: 'Wrap up', prompt: 'Close it here.', newChat: false },
+      { label: 'Fresh', prompt: 'Start over.', newChat: true },
+    ]);
+    expect(out.map((s) => s.newChat)).toEqual([true, false, true]);
+  });
+
+  it('keeps the manifest defaults in step with the built-in buttons', async () => {
+    const manifest = (await import('../package.json')).default as any;
+    expect(readSkillButtons(manifest.contributes.configuration.properties['dossier.skills.buttons'].default)).toEqual(DEFAULT_SKILLS);
   });
 });
 
@@ -67,6 +82,26 @@ describe('sending to chat', () => {
       [CHAT_OPEN, { query: 'Start my day.', isPartialQuery: false, mode: 'agent' }],
       [CHAT_OPEN, { query: 'Log this: ', isPartialQuery: true, mode: 'agent' }],
     ]);
+  });
+
+  it('starts a fresh chat before the prompt when asked, and uses the open one where VS Code has no New Chat', async () => {
+    const getCommands = vi.spyOn(mock.commands, 'getCommands').mockResolvedValue([CHAT_OPEN, CHAT_NEW]);
+    const exec = vi.spyOn(mock.commands, 'executeCommand');
+    expect(await sendToChat('Close the day.', true, 'End of day', true)).toBe('chat');
+    expect(exec.mock.calls).toEqual([[CHAT_OPEN], [CHAT_NEW], [CHAT_OPEN, { query: 'Close the day.', isPartialQuery: false, mode: 'agent' }]]);
+
+    exec.mockClear();
+    getCommands.mockResolvedValue([CHAT_OPEN]);
+    expect(await sendToChat('Close the day.', true, 'End of day', true)).toBe('chat');
+    expect(exec.mock.calls).toEqual([[CHAT_OPEN, { query: 'Close the day.', isPartialQuery: false, mode: 'agent' }]]);
+
+    exec.mockClear();
+    getCommands.mockResolvedValue([CHAT_OPEN, CHAT_NEW]);
+    exec.mockImplementation(async (id: any) => {
+      if (id === CHAT_NEW) throw new Error('no new chat');
+    });
+    expect(await sendToChat('Close the day.', true, 'End of day', true)).toBe('chat');
+    expect(exec.mock.calls.at(-1)).toEqual([CHAT_OPEN, { query: 'Close the day.', isPartialQuery: false, mode: 'agent' }]);
   });
 
   it('copies the prompt when there is no chat, when chat fails, or when the setting says so', async () => {
