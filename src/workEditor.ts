@@ -203,7 +203,7 @@ export class WorkEditor {
     }));
     const picked = await vscode.window.showQuickPick<NoteItem>(items, {
       title: `Key note for ${project.name}`,
-      placeholder: items.length ? 'Pick a note' : 'No other notes in this brain yet',
+      placeHolder: items.length ? 'Pick a note' : 'No other notes in this brain yet',
       matchOnDescription: true,
     });
     return picked?.link;
