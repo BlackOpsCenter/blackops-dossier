@@ -190,7 +190,7 @@ export class WorkEditor {
     const inProject = project.section ? `${prefix}sections/${project.section}/` : undefined;
     const have = new Set(this.values(project, 'key_notes').map((k) => linkTarget(k).toLowerCase()));
     const notes = [...this.vault.facts.values()]
-      .filter((f) => f.path.startsWith(prefix) && !/(^|\/)(TASKS|INDEX|AGENTS|CLAUDE|README)\.md$/i.test(f.path) && !f.path.slice(prefix.length).startsWith('daily/'))
+      .filter((f) => f.path.startsWith(prefix) && canBeKeyNote(f.path.slice(prefix.length)))
       .filter((f) => f.path !== project.work?.notePath)
       .map((f) => ({ facts: f, stem: stemOf(f.path), title: titleOf(f) }))
       .filter((n) => !have.has(n.stem.toLowerCase()) || (current && linkTarget(current).toLowerCase() === n.stem.toLowerCase()))
@@ -339,4 +339,14 @@ function stemOf(p: string): string {
 export function linkTarget(raw: string): string {
   const inner = raw.trim().replace(/^\[\[/, '').replace(/\]\]$/, '');
   return inner.split('|')[0].split('#')[0].trim();
+}
+
+/**
+ * Whether a brain-relative path can be offered as a key note: not the brain's
+ * own files (TASKS.md, INDEX.md, AGENTS.md...), not a daily note, and not a
+ * generated section index under `index/`.
+ */
+export function canBeKeyNote(rel: string): boolean {
+  if (/(^|\/)(TASKS|INDEX|AGENTS|CLAUDE|README)\.md$/i.test(rel)) return false;
+  return !rel.startsWith('daily/') && !rel.startsWith('index/');
 }

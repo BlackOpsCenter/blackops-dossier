@@ -6,7 +6,7 @@ import { setField, yamlScalar } from '../src/core/frontmatter';
 import { parseLsRemoteHeads, repoKey, repoWebUrl, shortRepoText } from '../src/core/gitRemote';
 import { buildViews, extractFacts, parseBrainJson } from '../src/core/dashboard';
 import { ProjectsTree, displayValue, repoUrl, type Node } from '../src/projectsView';
-import { WorkEditor, linkTarget, overviewTemplate, registerWorkEditing, stripLogin } from '../src/workEditor';
+import { WorkEditor, canBeKeyNote, linkTarget, overviewTemplate, registerWorkEditing, stripLogin } from '../src/workEditor';
 import * as mock from './mocks/vscode';
 import { FakeDocument, docs } from './mocks/vscode';
 
@@ -203,5 +203,15 @@ describe('edit commands', () => {
     expect(ids.sort()).toEqual(declared.sort());
     const inMenus = manifest.contributes.menus['view/item/context'].map((m: any) => m.command).filter((c: string) => c.startsWith('dossier.work.'));
     for (const c of inMenus) expect(declared).toContain(c);
+  });
+});
+
+describe('canBeKeyNote', () => {
+  it('offers notes, but not the brain files, daily notes or the generated section indexes', () => {
+    expect(canBeKeyNote('sections/decisions/hosting-choice.md')).toBe(true);
+    expect(canBeKeyNote('sections/project-alpha/meetings/kickoff.md')).toBe(true);
+    for (const rel of ['INDEX.md', 'TASKS.md', 'AGENTS.md', 'daily/daily-note-2026-12-08.md', 'index/decisions.md', 'index/daily.md']) {
+      expect(canBeKeyNote(rel)).toBe(false);
+    }
   });
 });
