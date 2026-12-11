@@ -116,7 +116,13 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
 <style>${CSS}</style>
 </head>
 <body>
-<div id="stage"></div>
+${GRAPH_BODY}<script nonce="${nonce}" src="${script}"></script>
+</body>
+</html>`;
+}
+
+/** The panel's markup, shared with the tests. */
+export const GRAPH_BODY = `<div id="stage"></div>
 <div id="bar">
   <span id="count">Building the graph…</span>
   <span class="spacer"></span>
@@ -132,10 +138,7 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
 </aside>
 <button id="exit" type="button" hidden>Exit</button>
 <div id="empty" hidden>No notes here yet. Notes and their links show up as you add them.</div>
-<script nonce="${nonce}" src="${script}"></script>
-</body>
-</html>`;
-}
+`;
 
 const CSS = `
 html, body { margin: 0; height: 100%; overflow: hidden; background: #060912; color: #e2e8f0; font: 13px/1.4 var(--vscode-font-family, system-ui, sans-serif); }
