@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, a Projects panel for BlackOps brains, and a live 3D Brain Graph.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",

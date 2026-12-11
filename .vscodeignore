@@ -1,6 +1,7 @@
 **
 !dist/extension.js
 !dist/webview.js
+!dist/graph.js
 !media/**
 !package.json
 !README.md

@@ -113,7 +113,7 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Brain Graph</title>
-<style>${CSS}</style>
+<style>${GRAPH_CSS}</style>
 </head>
 <body>
 ${GRAPH_BODY}<script nonce="${nonce}" src="${script}"></script>
@@ -140,7 +140,9 @@ export const GRAPH_BODY = `<div id="stage"></div>
 <div id="empty" hidden>No notes here yet. Notes and their links show up as you add them.</div>
 `;
 
-const CSS = `
+/** The panel's styles, shared with the tests. */
+export const GRAPH_CSS = `
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #060912; color: #e2e8f0; font: 13px/1.4 var(--vscode-font-family, system-ui, sans-serif); }
 #stage { position: absolute; inset: 0; }
 #bar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
@@ -160,7 +162,8 @@ button.primary { background: #e2e8f0; color: #0f172a; border-color: transparent;
 #p-neighbors { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 #p-neighbors button { font-size: 12px; padding: 2px 8px; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #exit { position: absolute; right: 14px; top: 14px; }
-#empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #94a3b8; }
+#empty { position: absolute; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #94a3b8; }
+#empty:not([hidden]) { display: flex; }
 body.cinematic #bar, body.cinematic #panel { display: none; }
 @media (max-width: 640px) { #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 45%; } }
 `;

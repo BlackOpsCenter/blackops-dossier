@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { GRAPH_BODY, type GraphViewMessage } from '../src/graphPanel';
+import { GRAPH_BODY, GRAPH_CSS, type GraphViewMessage } from '../src/graphPanel';
 import type { Graph } from '../src/core/graph';
 
 const sent: GraphViewMessage[] = [];
@@ -42,6 +42,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const send = (g: Graph) => window.dispatchEvent(new MessageEvent('message', { data: { type: 'graph', graph: g, name: 'Movies' } }));
 
 beforeAll(async () => {
+  document.head.innerHTML = `<style>${GRAPH_CSS}</style>`;
   document.body.innerHTML = GRAPH_BODY;
   (globalThis as any).acquireVsCodeApi = () => ({ postMessage: (m: GraphViewMessage) => sent.push(m) });
   await import('../src/webview/graph');
@@ -50,6 +51,9 @@ beforeAll(async () => {
 describe('brain graph webview', () => {
   it('asks for the graph, then shows its counts', () => {
     expect(sent[0]).toEqual({ type: 'ready' });
+    // Until the graph arrives only "Building the graph…" shows, not the empty-brain message.
+    expect(getComputedStyle($('empty')).display).toBe('none');
+    expect(getComputedStyle($('panel')).display).toBe('none');
     send(graph);
     expect($('count').textContent).toBe('Movies: 2 notes, 1 link');
     expect($('empty').hidden).toBe(true);

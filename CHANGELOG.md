@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Brain Graph: the graph now draws when Dossier is installed from the Marketplace or a .vsix. 0.5.0 left the graph's script out of the package, so the panel stayed on "Building the graph…" with "No notes here yet" under it, whatever the brain held.
+- The "No notes here yet" message only shows when a brain really has no notes, not while the graph is loading.
+- Where VS Code can't draw 3D (WebGL turned off), the panel says so instead of hanging.
+
 ## 0.5.0
 
 - Brain Graph: **Dossier: Open Brain Graph** and a new button on the Projects panel draw a live 3D graph of a brain's notes, their `[[wiki links]]` and shared tags. Click a note to spotlight it and its connections and open it beside the graph; Cinematic hides the controls and slowly rotates for screen recording. It redraws as you edit, keeping the layout. Labels stay readable in a narrow panel. Brains over 2,000 notes show tag clusters.
