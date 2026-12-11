@@ -8,6 +8,7 @@ const shared = { bundle: true, sourcemap: !production, minify: production, logLe
 const configs = [
   { ...shared, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', external: ['vscode'] },
   { ...shared, entryPoints: ['src/webview/main.ts'], outfile: 'dist/webview.js', platform: 'browser', format: 'iife' },
+  { ...shared, entryPoints: ['src/webview/graph.ts'], outfile: 'dist/graph.js', platform: 'browser', format: 'iife' },
 ];
 
 if (watch) {

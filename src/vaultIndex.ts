@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { NoteIndex, NoteEntry, makeExcerpt } from './core/resolve';
 import { parseFrontmatter } from './core/frontmatter';
 import { extractFacts, type NoteFacts } from './core/dashboard';
+import { findWikiLinks, isImageTarget } from './core/wikilinks';
 
 const GLOB = '**/*.{md,markdown}';
 export const EXCLUDE = '{**/node_modules/**,**/.git/**,**/.obsidian/**,**/.trash/**}';
@@ -12,6 +13,9 @@ export class VaultIndex implements vscode.Disposable {
   /** What the Projects panel needs from each note (tasks, dates, where work lives), by path. */
   readonly facts = new Map<string, NoteFacts>();
   private factKeys = new Map<string, string>();
+  /** What the Brain Graph needs from each note: its tags and the notes it links to, by path. */
+  readonly graphFacts = new Map<string, { tags: string[]; links: string[] }>();
+  private graphKeys = new Map<string, string>();
   private uris = new Map<string, vscode.Uri>();
   private disposables: vscode.Disposable[] = [];
   private readonly changed = new vscode.EventEmitter<void>();
@@ -45,6 +49,8 @@ export class VaultIndex implements vscode.Disposable {
     this.uris.clear();
     this.facts.clear();
     this.factKeys.clear();
+    this.graphFacts.clear();
+    this.graphKeys.clear();
     await Promise.all(files.map((u) => this.readFile(u, false)));
     this.fire();
   }
@@ -78,7 +84,9 @@ export class VaultIndex implements vscode.Disposable {
     const prev = this.index.get(path);
     const entry: NoteEntry = { path, title: fm.title, aliases: fm.aliases, excerpt: makeExcerpt(text, fm.end) };
     this.uris.set(path, uri);
-    const factsChanged = this.setFacts(path, text);
+    // Both run: either changing is news for whoever listens.
+    const graphChanged = this.setGraphFacts(path, text, fm.tags);
+    const factsChanged = this.setFacts(path, text) || graphChanged;
     if (prev && prev.title === entry.title && prev.excerpt === entry.excerpt && prev.aliases.join('\u0000') === entry.aliases.join('\u0000')) {
       if (factsChanged && fire) this.fire();
       return;
@@ -97,8 +105,20 @@ export class VaultIndex implements vscode.Disposable {
     return true;
   }
 
+  /** Store a note's tags and outbound links; true when they changed. */
+  private setGraphFacts(path: string, text: string, tags: string[]): boolean {
+    const links = [...new Set(findWikiLinks(text).filter((l) => !l.embed && l.target && !isImageTarget(l.target)).map((l) => l.target))];
+    const key = JSON.stringify([tags, links]);
+    if (this.graphKeys.get(path) === key) return false;
+    this.graphFacts.set(path, { tags, links });
+    this.graphKeys.set(path, key);
+    return true;
+  }
+
   private drop(uri: vscode.Uri): void {
     const path = this.pathOf(uri);
+    this.graphFacts.delete(path);
+    this.graphKeys.delete(path);
     this.index.remove(path);
     this.facts.delete(path);
     this.factKeys.delete(path);

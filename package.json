@@ -1,8 +1,8 @@
 {
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
-  "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, and a Projects panel for BlackOps brains.",
-  "version": "0.4.2",
+  "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, a Projects panel for BlackOps brains, and a live 3D Brain Graph.",
+  "version": "0.5.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -29,7 +29,8 @@
     "vault",
     "notes",
     "pkm",
-    "projects"
+    "projects",
+    "graph"
   ],
   "activationEvents": [
     "onLanguage:markdown",
@@ -79,6 +80,12 @@
         "command": "dossier.reindex",
         "title": "Rebuild Note Index",
         "category": "Dossier"
+      },
+      {
+        "command": "dossier.openBrainGraph",
+        "title": "Open Brain Graph",
+        "category": "Dossier",
+        "icon": "$(type-hierarchy)"
       },
       {
         "command": "dossier.projects.refresh",
@@ -219,6 +226,11 @@
           "command": "dossier.skills.endDay",
           "when": "view == dossier.projects && dossier.skills.endDay",
           "group": "navigation@2"
+        },
+        {
+          "command": "dossier.openBrainGraph",
+          "when": "view == dossier.projects",
+          "group": "navigation@8"
         },
         {
           "command": "dossier.projects.refresh",
@@ -546,10 +558,13 @@
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "^1.8.3",
     "@types/node": "^22.20.7",
+    "@types/three": "^0.187.0",
     "@types/vscode": "^1.90.0",
     "@vscode/vsce": "^3.9.2",
+    "d3-force-3d": "^3.0.8",
     "esbuild": "^0.28.2",
     "jsdom": "^26.1.0",
+    "three": "^0.187.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.1"
   },

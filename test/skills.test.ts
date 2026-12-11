@@ -185,6 +185,7 @@ describe('panel wiring', () => {
     expect([...handlers.keys()].sort()).toEqual(declared.sort());
     for (const item of [...manifest.contributes.menus['view/title'], ...manifest.contributes.menus['view/item/context']]) {
       if (item.command.startsWith('dossier.work.')) continue; // the panel's edit buttons, tested in work.test.ts
+      if (item.command === 'dossier.openBrainGraph') continue; // the Brain Graph, tested in graph.test.ts
       expect(declared.concat('dossier.projects.refresh')).toContain(item.command);
     }
 

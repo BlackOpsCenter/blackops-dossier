@@ -58,6 +58,16 @@ With more than one brain in the workspace, a button asks which brain and names i
 
 Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending), `newChat` (true starts a fresh chat for the prompt; End of Day does this by default) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
 
+## Brain Graph
+
+**Dossier: Open Brain Graph** (or the graph button on the Projects panel) draws a live 3D graph of a brain: each note is a node, each `[[wiki link]]` a line, and each tag that two or more notes share a hub. With several brains open it asks which one.
+
+- Click a note to light up it and its connections. The side panel shows its excerpt and connections, and **Open note** opens it beside the graph.
+- **Cinematic** hides every control and slowly rotates the graph for a screen recording. Esc, or a click then **Exit**, leaves it.
+- It updates as you write: a new link or tag shows up without losing the layout.
+- Daily notes, TASKS.md, INDEX.md and `index/` are left out. A brain with `brain.json` graphs its `sections/`. Past 2,000 notes it shows one node per tag instead.
+- Drawn locally with three.js, with no network.
+
 ## Look
 
 Out of the box the preview uses the BlackOps Dossier palette, light or dark to match VS Code, with a purple accent. Set `dossier.colors` to `editor` to use your VS Code theme's colors instead, or load an Obsidian theme as below.
