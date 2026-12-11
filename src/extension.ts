@@ -7,6 +7,7 @@ import { registerSourceFeatures } from './sourceFeatures';
 import { ProjectsModel, ProjectsTree, PROJECTS_VIEW, openAt } from './projectsView';
 import { registerSkillButtons } from './skillButtons';
 import { registerWorkEditing } from './workEditor';
+import { registerBrainGraph } from './graphPanel';
 import type { LinePos } from './core/protocol';
 
 const SCHEMES = new Set(['file', 'vscode-remote', 'vscode-vfs', 'untitled']);
@@ -119,6 +120,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // Skill buttons: start a brain skill in chat from the Projects panel.
   registerSkillButtons(context, projects);
+
+  // Brain Graph: a live 3D graph of a brain's notes and links.
+  registerBrainGraph(context, vault, links, projects);
 }
 
 export function deactivate(): void {}

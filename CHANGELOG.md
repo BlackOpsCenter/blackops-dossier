@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Brain Graph: **Dossier: Open Brain Graph** and a new button on the Projects panel draw a live 3D graph of a brain's notes, their `[[wiki links]]` and shared tags. Click a note to spotlight it and its connections and open it beside the graph; Cinematic hides the controls and slowly rotates for screen recording. It redraws as you edit, keeping the layout. Labels stay readable in a narrow panel. Brains over 2,000 notes show tag clusters.
+
 ## 0.4.2
 
 - The key note picker leaves out the section indexes that a large brain keeps in `index/`, the same way it leaves out INDEX.md and daily notes.
