@@ -79,3 +79,40 @@ describe('brain graph wiring', () => {
     expect(manifest.contributes.menus['view/title'].some((m: any) => m.command === 'dossier.openBrainGraph' && m.when === 'view == dossier.projects')).toBe(true);
   });
 });
+
+describe('brain graph packaging', () => {
+  it('ships every script the build makes, so no webview is left without its script', async () => {
+    const { readFileSync } = await import('fs');
+    const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8');
+    const ignore = readFileSync(new URL('../.vscodeignore', import.meta.url), 'utf8').split(/\r?\n/).map((l) => l.trim());
+    const outfiles = [...build.matchAll(/outfile:\s*'([^']+)'/g)].map((m) => m[1]);
+    expect(outfiles).toContain('dist/graph.js');
+    for (const out of outfiles) expect(ignore, `${out} is left out of the .vsix`).toContain(`!${out}`);
+  });
+});
+
+describe('brain graph host', () => {
+  it('graphs a brain at the workspace root whose name is not its folder name, with a split index', async () => {
+    const { graphOf: hostGraphOf } = await import('../src/graphPanel');
+    const paths = [
+      'sections/project-alpha/project-alpha-overview.md',
+      'sections/people/jane-doe.md',
+      'sections/reference/glossary.md',
+      'index/project-alpha.md',
+      'INDEX.md',
+      'TASKS.md',
+      'AGENTS.md',
+      'daily/daily-note-2026-12-11.md',
+    ];
+    const index = new NoteIndex();
+    for (const path of paths) index.upsert({ path, title: undefined, aliases: [], excerpt: '' });
+    const vault = {
+      index,
+      notes: () => paths.map((path) => ({ path, title: undefined, excerpt: '' })),
+      graphFacts: new Map([['sections/project-alpha/project-alpha-overview.md', { tags: [], links: ['jane-doe', 'glossary'] }]]),
+    } as any;
+    const g = hostGraphOf(vault, '', true);
+    expect(g.noteCount).toBe(3);
+    expect(g.links.filter((l) => l.kind === 'wikilink')).toHaveLength(2);
+  });
+});

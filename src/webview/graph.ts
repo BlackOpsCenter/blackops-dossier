@@ -20,9 +20,15 @@ let exitTimer: ReturnType<typeof setTimeout> | undefined;
 
 const KIND_LABEL: Record<string, string> = { note: 'Note', tag: 'Tag', cluster: 'Cluster', agent: 'Agent' };
 
-const renderer = new BrainGraphRenderer(stage, {
-  onSelect: (node) => show(node ? byId(node.id) : null),
-});
+/** Null when this machine's VS Code can't draw WebGL: the page then says so instead of hanging. */
+let renderer: BrainGraphRenderer | null = null;
+try {
+  renderer = new BrainGraphRenderer(stage, {
+    onSelect: (node) => show(node ? byId(node.id) : null),
+  });
+} catch {
+  renderer = null;
+}
 
 function byId(id: string): GraphNode | null {
   return graph?.nodes.find((n) => n.id === id) ?? null;
@@ -55,7 +61,7 @@ function show(node: GraphNode | null): void {
       b.textContent = n.label;
       b.title = n.label;
       b.onclick = () => {
-        renderer.select(n.id);
+        renderer?.select(n.id);
         show(n);
       };
       return b;
@@ -68,13 +74,13 @@ function setCinematic(on: boolean): void {
   document.body.classList.toggle('cinematic', on);
   exit.hidden = true;
   if (on) show(null);
-  renderer.setCinematic(on);
+  renderer?.setCinematic(on);
 }
 
-$('fit').onclick = () => renderer.fit();
+$('fit').onclick = () => renderer?.fit();
 $('cinematic').onclick = () => setCinematic(true);
 $('p-close').onclick = () => {
-  renderer.select(null);
+  renderer?.select(null);
   show(null);
 };
 $('p-open').onclick = () => {
@@ -102,6 +108,11 @@ window.addEventListener('message', (event: MessageEvent<GraphHostMessage>) => {
   count.textContent = graph.clustered
     ? `${msg.name}: ${graph.noteCount} notes, grouped by tag`
     : `${msg.name}: ${graph.noteCount} ${graph.noteCount === 1 ? 'note' : 'notes'}, ${wiki} ${wiki === 1 ? 'link' : 'links'}`;
+  if (!renderer) {
+    count.textContent = `${count.textContent}. This VS Code can't draw 3D here (WebGL is off), so the graph can't be shown.`;
+    empty.hidden = true;
+    return;
+  }
   empty.hidden = graph.noteCount > 0;
   renderer.setData(graph as { nodes: GraphNodeInput[]; links: Graph['links'] });
   // Keep the panel on the selected note if it is still there; close it if not.
