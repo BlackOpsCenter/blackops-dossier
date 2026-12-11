@@ -301,28 +301,64 @@ export class BrainGraphRenderer {
     if (on) {
       this.hoveredId = null
       this.select(null)
-      this.fit(0.82)
+      this.fit(0.82, true)
     }
   }
 
   /** Frame the whole graph. */
-  fit(fill = 0.9): void {
+  /**
+   * Frame the graph. With orbit, frame it for a full turn around the vertical
+   * axis (cinematic auto-rotate), so no side swings out of view.
+   */
+  fit(fill = 0.9, orbit = false): void {
     if (this.nodes.length === 0) return
     // The host may have just resized the stage (cinematic goes fullscreen), so frame for its new aspect.
     this.resize()
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize()
+    if (dir.lengthSq() === 0) dir.set(0, 0, 1)
+    // Frame what the camera will actually see from this side: the graph's
+    // extent across and up the screen, not a sphere around its farthest
+    // outlier, which left most of the stage empty.
+    const right = new Vector3().crossVectors(this.camera.up, dir)
+    if (right.lengthSq() < 1e-9) right.set(1, 0, 0)
+    right.normalize()
+    const up = new Vector3().crossVectors(dir, right).normalize()
+
     const center = new Vector3()
     for (const n of this.nodes) center.add(this.tmpVec.set(n.x ?? 0, n.y ?? 0, n.z ?? 0))
     center.divideScalar(this.nodes.length)
-    let radius = 1
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
     for (const n of this.nodes) {
-      const d = this.tmpVec.set(n.x ?? 0, n.y ?? 0, n.z ?? 0).distanceTo(center) + nodeRadius(n)
-      if (d > radius) radius = d
+      const o = this.tmpVec.set(n.x ?? 0, n.y ?? 0, n.z ?? 0).sub(center)
+      const x = o.dot(right)
+      const y = o.dot(up)
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
     }
-    const vFov = (this.camera.fov * Math.PI) / 180
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect)
-    const distance = radius / Math.sin(Math.min(vFov, hFov) / 2) / fill
-    const dir = this.camera.position.clone().sub(this.controls.target).normalize()
-    if (dir.lengthSq() === 0) dir.set(0, 0, 1)
+    // A turning graph stays centered on its middle; a still one on its on-screen box.
+    if (!orbit) center.addScaledVector(right, (minX + maxX) / 2)
+    center.addScaledVector(up, (minY + maxY) / 2)
+
+    const tanV = Math.tan((this.camera.fov * Math.PI) / 360) * fill
+    const tanH = tanV * this.camera.aspect
+    let distance = 1
+    for (const n of this.nodes) {
+      const o = this.tmpVec.set(n.x ?? 0, n.y ?? 0, n.z ?? 0).sub(center)
+      const r = nodeRadius(n)
+      const y = Math.abs(o.dot(up))
+      // Turning about the vertical axis, a node can sit anywhere on a circle
+      // of this radius: nearest the camera or farthest to the side.
+      const spin = orbit ? Math.hypot(o.dot(right), o.dot(dir)) : 0
+      const across = orbit ? spin : Math.abs(o.dot(right))
+      const toward = orbit ? spin : o.dot(dir)
+      const need = toward + r + Math.max((across + r) / tanH, (y + r) / tanV)
+      if (need > distance) distance = need
+    }
     this.controls.target.copy(center)
     this.camera.position.copy(center).add(dir.multiplyScalar(distance))
     this.camera.far = distance * 12
