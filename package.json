@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, a Projects panel for BlackOps brains, and a live 3D Brain Graph.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -36,7 +36,8 @@
     "onLanguage:markdown",
     "workspaceContains:**/*.md",
     "onView:dossier.projects",
-    "workspaceContains:**/brain.json"
+    "workspaceContains:**/brain.json",
+    "workspaceContains:**/dossier.workspace.json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -163,6 +164,16 @@
         "title": "Remove",
         "category": "Dossier",
         "icon": "$(close)"
+      },
+      {
+        "command": "dossier.workspace.setUp",
+        "title": "Set Up Work Repos",
+        "category": "Dossier"
+      },
+      {
+        "command": "dossier.workspace.open",
+        "title": "Open Work Workspace",
+        "category": "Dossier"
       }
     ],
     "menus": {
@@ -508,6 +519,29 @@
               }
             }
           }
+        },
+        "dossier.workspace.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Work repo mode: this window holds a brain and the repos its work happens in. The brain's notes are indexed and the repos' Markdown (READMEs, changelogs, templates) is left out of links, tasks and pickers. The workspace made by **Dossier: Open Work Workspace** turns this on for its window."
+        },
+        "dossier.workspace.cloneRoot": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The folder that holds your work clones on this machine, for example `~/work`. Overrides `cloneRoot` in the brain's `dossier.workspace.json`."
+        },
+        "dossier.workspace.paths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "markdownDescription": "Clones that live somewhere else on this machine: a repo's `id` from `dossier.workspace.json` to its folder, for example `{ \"web-app\": \"~/src/web-app\" }`."
+        },
+        "dossier.workspace.indexRepoDocs": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "In work repo mode, also index the repos' Markdown so you can link to it from the brain. Off keeps repo READMEs and templates out of tasks and pickers."
         }
       }
     },
@@ -534,6 +568,12 @@
       {
         "view": "dossier.projects",
         "contents": "No Markdown notes in this workspace yet.\nOpen a folder of notes, or a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format)."
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "**/dossier.workspace.json",
+        "url": "./media/dossier.workspace.schema.json"
       }
     ]
   },

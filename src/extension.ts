@@ -8,6 +8,7 @@ import { ProjectsModel, ProjectsTree, PROJECTS_VIEW, openAt } from './projectsVi
 import { registerSkillButtons } from './skillButtons';
 import { registerWorkEditing } from './workEditor';
 import { registerBrainGraph } from './graphPanel';
+import { registerWorkRepos } from './workRepos';
 import type { LinePos } from './core/protocol';
 
 const SCHEMES = new Set(['file', 'vscode-remote', 'vscode-vfs', 'untitled']);
@@ -123,6 +124,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // Brain Graph: a live 3D graph of a brain's notes and links.
   registerBrainGraph(context, vault, links, projects);
+
+  // Work repos (opt-in): the repos a brain's work happens in, opened beside it.
+  registerWorkRepos(context, projects);
 }
 
 export function deactivate(): void {}

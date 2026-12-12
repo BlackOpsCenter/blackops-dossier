@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Dossier work repos",
+  "description": "The repos a brain's work happens in, opened beside the brain by Dossier: Open Work Workspace.",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1, "description": "The file's format. Always 1." },
+    "cloneRoot": {
+      "type": "string",
+      "description": "The folder that holds the clones, for example ~/work. Relative paths are from the brain. The dossier.workspace.cloneRoot setting overrides it on one machine. Defaults to the brain's parent folder."
+    },
+    "repos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "A short name for the repo, different for each." },
+          "url": { "type": "string", "description": "The remote to clone from. Never put a login or token in it; git uses the one your machine already has." },
+          "path": { "type": "string", "description": "The clone's folder, under cloneRoot unless absolute. Defaults to the id. The dossier.workspace.paths setting overrides it on one machine." },
+          "branch": { "type": "string", "description": "The branch this repo should be on now." },
+          "baseBranch": { "type": "string", "description": "The branch new work starts from." },
+          "protected": { "type": "array", "items": { "type": "string" }, "description": "Branches Dossier never commits to or opens a pull request from. Patterns like release/* work." },
+          "project": { "type": "string", "description": "The brain project (its section folder) this repo belongs to." },
+          "prTemplate": { "type": "string", "description": "The pull request template, as a path inside the repo." },
+          "docsFolder": { "type": "string", "description": "Where docs go, as a path inside the repo." },
+          "pullStrategy": { "const": "ff-only", "description": "Pulls are fast-forward only; Dossier never merges or rebases on a pull." }
+        }
+      }
+    },
+    "sync": {
+      "type": "object",
+      "properties": {
+        "onOpen": { "enum": ["firstOpenOfDay", "manual"], "default": "firstOpenOfDay", "description": "When the morning sync runs on its own." },
+        "switchBranch": { "enum": ["ask", "auto"], "default": "ask", "description": "When a clean repo is on another branch: ask first, or switch it." },
+        "writeToDailyNote": { "type": "boolean", "default": true, "description": "Write the sync's summary to today's daily note." }
+      }
+    }
+  }
+}

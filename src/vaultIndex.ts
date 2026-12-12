@@ -3,6 +3,7 @@ import { NoteIndex, NoteEntry, makeExcerpt } from './core/resolve';
 import { parseFrontmatter } from './core/frontmatter';
 import { extractFacts, type NoteFacts } from './core/dashboard';
 import { findWikiLinks, isImageTarget } from './core/wikilinks';
+import { inScope } from './core/workspace';
 
 const GLOB = '**/*.{md,markdown}';
 export const EXCLUDE = '{**/node_modules/**,**/.git/**,**/.obsidian/**,**/.trash/**}';
@@ -22,9 +23,18 @@ export class VaultIndex implements vscode.Disposable {
   readonly onDidChange = this.changed.event;
   private fireTimer: ReturnType<typeof setTimeout> | undefined;
   private ready: Promise<void>;
+  /**
+   * In work repo mode, the brain folders (as URI strings) whose notes are
+   * indexed, so repo READMEs and templates stay out. Null indexes everything.
+   */
+  private scope: string[] | null = null;
 
   constructor() {
     const watcher = vscode.workspace.createFileSystemWatcher(GLOB);
+    const brains = vscode.workspace.createFileSystemWatcher('**/brain.json');
+    const rescope = () => {
+      if (workRepoMode()) void this.rebuild();
+    };
     this.disposables.push(
       watcher,
       watcher.onDidCreate((u) => this.readFile(u)),
@@ -34,6 +44,12 @@ export class VaultIndex implements vscode.Disposable {
         if (isMarkdown(e.document.uri)) this.indexText(e.document.uri, e.document.getText());
       }),
       vscode.workspace.onDidChangeWorkspaceFolders(() => this.rebuild()),
+      brains,
+      brains.onDidCreate(rescope),
+      brains.onDidDelete(rescope),
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration('dossier.workspace.enabled') || e.affectsConfiguration('dossier.workspace.indexRepoDocs')) void this.rebuild();
+      }),
       this.changed,
     );
     this.ready = this.rebuild();
@@ -44,7 +60,9 @@ export class VaultIndex implements vscode.Disposable {
   }
 
   async rebuild(): Promise<void> {
-    const files = await vscode.workspace.findFiles(GLOB, EXCLUDE);
+    this.scope = await this.readScope();
+    const scope = this.scope;
+    const files = (await vscode.workspace.findFiles(GLOB, EXCLUDE)).filter((u) => !scope || inScope(u.toString(), scope));
     for (const p of [...this.uris.keys()]) this.index.remove(p);
     this.uris.clear();
     this.facts.clear();
@@ -53,6 +71,22 @@ export class VaultIndex implements vscode.Disposable {
     this.graphKeys.clear();
     await Promise.all(files.map((u) => this.readFile(u, false)));
     this.fire();
+  }
+
+  /** The brain folders to index in work repo mode, or null for every folder. */
+  private async readScope(): Promise<string[] | null> {
+    if (!workRepoMode() || vscode.workspace.getConfiguration('dossier.workspace').get<boolean>('indexRepoDocs', false)) return null;
+    const brains = await vscode.workspace.findFiles('**/brain.json', EXCLUDE);
+    if (!brains.length) return null;
+    return brains.map((u) => {
+      const s = u.toString();
+      return s.slice(0, s.lastIndexOf('/'));
+    });
+  }
+
+  /** False for a note outside the brains in work repo mode. */
+  covers(uri: vscode.Uri): boolean {
+    return !this.scope || inScope(uri.toString(), this.scope);
   }
 
   pathOf(uri: vscode.Uri): string {
@@ -78,7 +112,7 @@ export class VaultIndex implements vscode.Disposable {
   }
 
   private indexText(uri: vscode.Uri, text: string, fire = true): void {
-    if (vscode.workspace.getWorkspaceFolder(uri) === undefined) return;
+    if (vscode.workspace.getWorkspaceFolder(uri) === undefined || !this.covers(uri)) return;
     const path = this.pathOf(uri);
     const fm = parseFrontmatter(text);
     const prev = this.index.get(path);
@@ -135,6 +169,11 @@ export class VaultIndex implements vscode.Disposable {
     clearTimeout(this.fireTimer);
     for (const d of this.disposables) d.dispose();
   }
+}
+
+/** True when `dossier.workspace.enabled` is on in this window. */
+export function workRepoMode(): boolean {
+  return vscode.workspace.getConfiguration('dossier.workspace').get<boolean>('enabled', false);
 }
 
 export function isMarkdown(uri: vscode.Uri): boolean {
