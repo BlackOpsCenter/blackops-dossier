@@ -58,6 +58,31 @@ With more than one brain in the workspace, a button asks which brain and names i
 
 Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending), `newChat` (true starts a fresh chat for the prompt; End of Day does this by default) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
 
+## Work repos (optional)
+
+For developers who keep a brain and the repos its work happens in open in one VS Code window. It's off unless you set it up, and nothing changes for a brain on its own.
+
+1. Run **Dossier: Set Up Work Repos**. It offers each project's repo (from "Where work lives") and the clones open in this window or in `dossier.projects.repoFolders`, and writes the ones you pick to `dossier.workspace.json` in the brain.
+2. Set each repo's `branch` in that file. VS Code checks the file as you type.
+3. Run **Dossier: Open Work Workspace**. It writes `<brain-folder>.code-workspace` next to the brain, with the brain first and then each repo, and opens it here or in a new window. That window has work repo mode on, so the brain's notes are indexed and the repos' READMEs, changelogs and pull request templates stay out of links, open tasks and pickers. Live Preview still opens any Markdown file.
+
+```json
+{
+  "version": 1,
+  "cloneRoot": "~/work",
+  "repos": [
+    { "id": "web-app", "url": "git@git.example.com:team/web-app.git", "branch": "develop", "baseBranch": "develop", "protected": ["main", "release/*"], "project": "project-alpha", "docsFolder": "docs/tech" },
+    { "id": "api", "url": "git@git.example.com:team/api.git", "branch": "main" }
+  ]
+}
+```
+
+- Each repo's clone is `cloneRoot/<path or id>`. `cloneRoot` defaults to the brain's parent folder.
+- The file travels with the brain, so it holds no machine paths. On a machine where clones live elsewhere, set `dossier.workspace.cloneRoot`, or `dossier.workspace.paths` for one repo. Set Up Work Repos puts a clone that sits outside the clone root there for you.
+- Never put a login or token in a `url`; Dossier refuses one. Git uses the login your machine already has.
+- Edit the file while the work workspace is open and its folders follow.
+- `baseBranch`, `protected`, `prTemplate`, `docsFolder` and `sync` are read now and used by the morning sync and agent work that come next.
+
 ## Brain Graph
 
 **Dossier: Open Brain Graph** (or the graph button on the Projects panel) draws a live 3D graph of a brain: each note is a node, each `[[wiki link]]` a line, and each tag that two or more notes share a hub. With several brains open it asks which one.
@@ -100,6 +125,10 @@ Themes only style the Live Preview of Markdown files, never the rest of VS Code.
 | `dossier.projects.showArchived` | `false` | Show archived projects even when they have no open tasks. |
 | `dossier.skills.buttons` | six built-in buttons | The skill buttons on the Projects panel, as above. |
 | `dossier.skills.sendTo` | `chat` | `chat` opens Copilot Chat with the prompt; `clipboard` copies it for another agent. |
+| `dossier.workspace.enabled` | `false` | Work repo mode: index only the brain's notes, not the repos open beside it. The work workspace turns it on for its window. |
+| `dossier.workspace.cloneRoot` | `""` | Where your work clones are on this machine. Overrides `cloneRoot` in `dossier.workspace.json`. |
+| `dossier.workspace.paths` | `{}` | A repo's `id` to its folder, for clones that live somewhere else on this machine. |
+| `dossier.workspace.indexRepoDocs` | `false` | In work repo mode, also index the repos' Markdown, to link to it from the brain. |
 
 New notes made from links are named in lowercase with hyphens (`hosting-choice.md`) and get the link text as their `title`.
 

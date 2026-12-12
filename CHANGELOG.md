@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Work repos (optional): keep a brain and the repos its work happens in open in one window. **Dossier: Set Up Work Repos** writes `dossier.workspace.json` in the brain from your projects' repos and the clones on this machine, and **Dossier: Open Work Workspace** makes and opens a `.code-workspace` with the brain first and each repo after it. VS Code checks the file as you type, and logins or tokens in a repo URL are refused.
+- In that window (`dossier.workspace.enabled`), Dossier indexes only the brain's notes, so repo READMEs, changelogs and pull request templates no longer show up in links, open tasks or the key note picker. `dossier.workspace.indexRepoDocs` brings them back.
+- Machine paths stay out of the brain: `dossier.workspace.cloneRoot` and `dossier.workspace.paths` say where clones are on each machine.
+
 ## 0.5.1
 
 - Brain Graph: the graph now draws when Dossier is installed from the Marketplace or a .vsix. 0.5.0 left the graph's script out of the package, so the panel stayed on "Building the graph…" with "No notes here yet" under it, whatever the brain held.
