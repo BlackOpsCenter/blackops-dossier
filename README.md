@@ -165,7 +165,7 @@ The editor is [CodeMirror 6](https://codemirror.net/) inside a VS Code custom te
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes the version in `package.json` to the VS Code Marketplace under the `blackopscenter` publisher. Run it from the Actions tab, or push a tag such as `v0.1.1`. It needs a repository secret named `VSCE_PAT`: an Azure DevOps personal access token with the Marketplace (Manage) scope. Bump `version` and add a `CHANGELOG.md` entry before each release. Without that token, build the `.vsix` with `npm run package` and upload it on the publisher's page in the Marketplace management portal (**...** > **Update** on the extension): every release so far has gone up that way.
+`.github/workflows/publish.yml` publishes the version in `package.json` to the VS Code Marketplace under the `blackopscenter` publisher. Run it from the Actions tab, or push a tag such as `v0.1.1`. It needs a repository secret named `VSCE_PAT`: an Azure DevOps personal access token with the Marketplace (Manage) scope. Bump `version` and add a `CHANGELOG.md` entry before each release. Without that token, build the `.vsix` with `npm run package` and upload it on the publisher's page in the Marketplace management portal: every release so far has gone up that way.
 
 ## License
 
