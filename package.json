@@ -585,7 +585,8 @@
     "package": "npm run build:prod && vsce package --no-dependencies",
     "vscode:prepublish": "npm run build:prod",
     "build:prod": "node scripts/build.mjs --production",
-    "demo": "npm run build:prod && node scripts/demo.mjs demo.html"
+    "demo": "npm run build:prod && node scripts/demo.mjs demo.html",
+    "demo:brain": "node scripts/make-demo-brain.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
