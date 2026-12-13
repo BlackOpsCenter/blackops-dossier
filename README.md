@@ -140,6 +140,15 @@ New notes made from links are named in lowercase with hyphens (`hosting-choice.m
 - No graph view, backlinks pane or Dataview queries.
 - The Projects panel shows a PR as a link, not its status, since Dossier never goes online. Ticking a task from the panel isn't supported yet: click it to open the note.
 
+## Try it with a demo brain
+
+```bash
+npm run demo:brain             # or: node scripts/make-demo-brain.mjs ~/somewhere
+code ~/dossier-demo/northwind-brain
+```
+
+This makes a made-up brain called Northwind in `~/dossier-demo`, with two fake work repos beside it (`northwind-web` on a feature branch, `northwind-api` with a release branch). It has projects with tasks, due dates and an overdue task, an archived project, people, decisions, a meeting with a transcript, daily notes, callouts, a table, an embedded image, a missing link, skills for the skill buttons, and a back-dated git history so **Recently touched** has something to show. Open `START-HERE.md` in it: a checklist of every feature, which you tick as you try them. It needs only Node and git, and won't write into a folder that already has files.
+
 ## Develop
 
 ```bash
@@ -156,7 +165,7 @@ The editor is [CodeMirror 6](https://codemirror.net/) inside a VS Code custom te
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes the version in `package.json` to the VS Code Marketplace under the `blackopscenter` publisher. Run it from the Actions tab, or push a tag such as `v0.1.1`. It needs a repository secret named `VSCE_PAT`: an Azure DevOps personal access token with the Marketplace (Manage) scope. Bump `version` and add a `CHANGELOG.md` entry before each release.
+`.github/workflows/publish.yml` publishes the version in `package.json` to the VS Code Marketplace under the `blackopscenter` publisher. Run it from the Actions tab, or push a tag such as `v0.1.1`. It needs a repository secret named `VSCE_PAT`: an Azure DevOps personal access token with the Marketplace (Manage) scope. Bump `version` and add a `CHANGELOG.md` entry before each release. Without that token, build the `.vsix` with `npm run package` and upload it on the publisher's page in the Marketplace management portal (**...** > **Update** on the extension): every release so far has gone up that way.
 
 ## License
 
