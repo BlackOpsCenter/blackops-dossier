@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { FakeDocument, docs, editDocument, EndOfLine } from './mocks/vscode';
 import { LivePreviewProvider } from '../src/previewProvider';
@@ -42,6 +42,14 @@ describe('Live Preview host', () => {
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/https?:/);
     expect(html).toContain('dossier-palette');
+  });
+
+  it('puts copied text on the clipboard', () => {
+    const { send } = setup('> quote\n');
+    const write = vi.spyOn(vscode.env.clipboard, 'writeText');
+    send({ type: 'copy', text: 'quote' });
+    expect(write).toHaveBeenCalledWith('quote');
+    write.mockRestore();
   });
 
   it('shows the BlackOps mark on the preview tab', () => {

@@ -13,6 +13,7 @@ Built for notes kept in Git (an Obsidian vault, a BlackOps brain, a docs folder)
 - **Tasks.** Click a checkbox to tick it. Ticking adds a ` ✅ YYYY-MM-DD` done date in the [Obsidian Tasks](https://publish.obsidian.md/tasks/) format, unticking removes it. Due 📅, scheduled ⏳, start 🛫, created ➕ and done ✅ dates show as small chips, and overdue due dates turn red.
 - **Wiki links.** `[[Note]]`, `[[Note#Heading]]`, `[[Note|label]]` and `![[image.png]]`. Links resolve by frontmatter `title`, then `aliases`, then file name, ignoring case; when two notes share a name the nearer one wins. Missing links are dimmed, and clicking one offers to create the note. Hover a link to see the start of the note. Typing `[[` suggests notes.
 - **The rest of Obsidian's look.** Frontmatter as a Properties panel, callouts (`> [!tip]`), tables, highlights (`==text==`), `#tags`, code blocks, images.
+- **Copy the text, not the Markdown.** Each quote, callout and code block has a copy button in its top right corner: quotes copy as plain text without `>` markers or formatting, code copies without its fences. Selecting text inside a quote and copying it gives the plain text too.
 - **Works in the plain text editor too.** Wiki links are clickable, hoverable and auto-completed there, so nothing breaks when Live Preview is off.
 - **Undo is VS Code's.** `Ctrl/Cmd+Z` undoes on the file itself, so it lines up with the text editor and Git.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Copy buttons: every quote, callout and code block in Live Preview has a copy button in its top right corner. A quote copies as plain text, without its `>` markers, bold, highlight or link Markdown; a callout keeps its title and drops `[!type]`; a code block copies its code without the fences or language. The button shows "Copied" for a moment.
+- Selecting text inside a quote and copying or cutting it now gives that plain text instead of the Markdown. A selection that runs outside the quote, or a whole note, still copies as Markdown.
+
 ## 0.6.0
 
 - Work repos (optional): keep a brain and the repos its work happens in open in one window. **Dossier: Set Up Work Repos** writes `dossier.workspace.json` in the brain from your projects' repos and the clones on this machine, and **Dossier: Open Work Workspace** makes and opens a `.code-workspace` with the brain first and each repo after it. VS Code checks the file as you type, and logins or tokens in a repo URL are refused.
