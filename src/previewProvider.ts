@@ -134,6 +134,9 @@ export class LivePreviewProvider implements vscode.CustomTextEditorProvider {
           case 'resolveImage':
             void this.links.resolveImage(msg.target, msg.wiki, document.uri).then((uri) => post({ type: 'image', id: msg.id, src: uri ? webview.asWebviewUri(uri).toString() : null }));
             break;
+          case 'copy':
+            void vscode.env.clipboard.writeText(msg.text);
+            break;
           case 'switchToSource':
             void vscode.commands.executeCommand('dossier.openSource', document.uri);
             break;

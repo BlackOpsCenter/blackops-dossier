@@ -168,6 +168,7 @@ window.acquireVsCodeApi = () => ({
       else if (m.type === 'openLink') follow(m.target);
       else if (m.type === 'openHref') toast(`Opens ${m.href}`);
       else if (m.type === 'resolveImage') toWebview({ type: 'image', id: m.id, src: null });
+      else if (m.type === 'copy') { navigator.clipboard?.writeText(m.text).catch(() => {}); toast('Copied to the clipboard'); }
     });
   },
 });

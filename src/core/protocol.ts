@@ -34,4 +34,5 @@ export type WebviewMessage =
   | { type: 'openHref'; href: string; side: boolean }
   | { type: 'resolveImage'; id: number; target: string; wiki: boolean }
   | { type: 'cursor'; pos: LinePos }
+  | { type: 'copy'; text: string }
   | { type: 'switchToSource' };

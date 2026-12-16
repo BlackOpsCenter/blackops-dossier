@@ -124,6 +124,33 @@ describe('live preview webview', () => {
     const edit = sent.find((m) => m.type === 'edit') as Extract<WebviewMessage, { type: 'edit' }>;
     expect(edit.changes[0]).toEqual({ from: { line: 0, ch: 1 }, to: { line: 0, ch: 1 }, insert: '\r\nnew' });
   });
+  it('puts a copy button on each quote and code block that copies its plain text', () => {
+    const doc = ['Intro', '', '> Quoted **words** here', '> and [[Jane Doe|Jane]].', '', '```js', 'const a = 1;', '```', '', 'end'].join('\n');
+    init(doc);
+    view().dispatch({ selection: { anchor: doc.length } });
+    const quoteBtn = document.querySelector<HTMLButtonElement>('.vl-copy-quote')!;
+    const codeBtn = document.querySelector<HTMLButtonElement>('.vl-copy-code')!;
+    expect(quoteBtn.getAttribute('aria-label')).toBe('Copy quote');
+    expect(codeBtn.getAttribute('aria-label')).toBe('Copy code');
+    sent.length = 0;
+    quoteBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+    quoteBtn.click();
+    codeBtn.click();
+    expect(sent).toEqual([
+      { type: 'copy', text: 'Quoted words here\nand Jane.' },
+      { type: 'copy', text: 'const a = 1;' },
+    ]);
+    expect(quoteBtn.classList.contains('is-copied')).toBe(true);
+    expect(quoteBtn.textContent).toBe('Copied');
+    // The press didn't move the caret into the quote (which would show its Markdown).
+    expect(view().state.selection.main.head).toBe(doc.length);
+    expect(sent.some((m) => m.type === 'edit')).toBe(false);
+  });
+
+  it('gives one button to a quote with a nested quote', () => {
+    init('> outer\n> > inner\n\nend');
+    expect(document.querySelectorAll('.vl-copy-quote')).toHaveLength(1);
+  });
   it('uses the BlackOps Dossier palette unless colors is set to editor', () => {
     init(NOTE);
     expect(document.body.classList.contains('dossier-palette')).toBe(true);

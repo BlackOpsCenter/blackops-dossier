@@ -56,6 +56,7 @@ const ctx: PreviewContext = {
   docPath: () => docPath,
   resolveImage,
   today: () => isoDate(new Date()),
+  copy: (text) => post({ type: 'copy', text }),
 };
 
 /** `[[` completion over note titles, aliases and file names. */

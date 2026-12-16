@@ -9,12 +9,15 @@ import type { SyntaxNode } from '@lezer/common';
 import { parseWikiLinkBody, isImageTarget } from '../core/wikilinks';
 import { findTaskDates, toggleTaskLine as toggle } from '../core/tasks';
 import type { NoteIndex } from '../core/resolve';
+import { codeAt, codeText, plainCopy, quoteAt, quoteText } from './plainText';
 
 export interface PreviewContext {
   index: () => NoteIndex;
   docPath: () => string;
   resolveImage: (target: string, wiki: boolean) => Promise<string | null>;
   today: () => string;
+  /** Put text on the clipboard (through the host: the webview can't count on the browser clipboard). */
+  copy: (text: string) => void;
 }
 export const previewContext = Facet.define<PreviewContext, PreviewContext>({ combine: (v) => v[0] });
 
@@ -169,6 +172,68 @@ class CalloutIconWidget extends WidgetType {
   }
 }
 
+const COPY_ICON =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICON =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+/** Copy button in the top right of a quote or code block. It copies the block's plain text. */
+export class CopyButtonWidget extends WidgetType {
+  constructor(readonly kind: 'quote' | 'code') {
+    super();
+  }
+  eq(o: CopyButtonWidget) {
+    return o.kind === this.kind;
+  }
+  toDOM(view: EditorView) {
+    const label = this.kind === 'code' ? 'Copy code' : 'Copy quote';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `vl-copy-button vl-copy-${this.kind}`;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.contentEditable = 'false';
+    btn.innerHTML = COPY_ICON;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Keep the caret where it is: a press here shouldn't move into the block and reveal its Markdown.
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const text = copyTextAt(view.state, view.posAtDOM(btn), this.kind);
+      if (text === null) return;
+      view.state.facet(previewContext).copy(text);
+      btn.classList.add('is-copied');
+      btn.innerHTML = CHECK_ICON + '<span>Copied</span>';
+      btn.setAttribute('aria-label', 'Copied');
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        btn.classList.remove('is-copied');
+        btn.innerHTML = COPY_ICON;
+        btn.setAttribute('aria-label', label);
+      }, 1500);
+    });
+    return btn;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+/** The plain text of the quote or code block whose first line holds `pos`. */
+export function copyTextAt(state: EditorState, pos: number, kind: 'quote' | 'code'): string | null {
+  const line = state.doc.lineAt(pos);
+  // Look at the end of the first line too: the button sits before any text.
+  for (const [p, side] of [[pos, 1], [line.to, -1]] as const) {
+    const node = kind === 'code' ? codeAt(state, p, side) : quoteAt(state, p, side);
+    if (node && state.doc.lineAt(node.from).number === line.number) return kind === 'code' ? codeText(state, node) : quoteText(state, node);
+  }
+  return null;
+}
+
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y, m - 1, d);
@@ -192,6 +257,10 @@ function buildDecorations(view: EditorView): DecorationSet {
   };
   const mark = (from: number, to: number, cls: string, attrs?: Record<string, string>) => {
     if (to > from) decos.push(Decoration.mark({ class: cls, attributes: attrs }).range(from, to));
+  };
+  const copyButton = (lineFrom: number, kind: 'quote' | 'code') => {
+    lineClass(lineFrom, 'vl-has-copy');
+    decos.push(Decoration.widget({ widget: new CopyButtonWidget(kind), side: -1 }).range(lineFrom));
   };
 
   for (const { from, to } of view.visibleRanges) {
@@ -343,6 +412,7 @@ function buildDecorations(view: EditorView): DecorationSet {
 
   function blockquote(node: SyntaxNode) {
     const first = state.doc.lineAt(node.from);
+    if (!hasAncestor(node, 'Blockquote')) copyButton(first.from, 'quote');
     const callout = /^(\s*>\s*)\[!([\w-]+)\]([+-]?)[ \t]*(.*)$/.exec(first.text);
     const startLine = first.number;
     const endLine = state.doc.lineAt(node.to).number;
@@ -367,6 +437,9 @@ function buildDecorations(view: EditorView): DecorationSet {
 
   function codeBlock(node: SyntaxNode) {
     const startLine = state.doc.lineAt(node.from).number;
+    // A code block that opens on a quote's first line shares that quote's button.
+    const quote = quoteAt(state, node.from, 1);
+    if (!quote || state.doc.lineAt(quote.from).number !== startLine) copyButton(state.doc.line(startLine).from, 'code');
     const endLine = state.doc.lineAt(node.to).number;
     const fenced = node.name === 'FencedCode';
     for (let n = startLine; n <= endLine; n++) {
@@ -414,6 +487,11 @@ function buildDecorations(view: EditorView): DecorationSet {
   }
 
   return Decoration.set(decos, true);
+}
+
+function hasAncestor(node: SyntaxNode, name: string): boolean {
+  for (let p = node.parent; p; p = p.parent) if (p.name === name) return true;
+  return false;
 }
 
 function hideChildren(node: SyntaxNode, name: string, hide: (from: number, to: number) => void) {
@@ -642,6 +720,8 @@ export function livePreview(handlers: LinkHandlers, getSettings: () => { addDone
   return [
     inlinePlugin,
     blockField,
+    // Copying text inside a quote gives the text, not its "> " Markdown.
+    EditorView.clipboardOutputFilter.of(plainCopy),
     EditorView.domEventHandlers({
       mousedown(e, view) {
         const t = e.target as HTMLElement;
