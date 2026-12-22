@@ -14,6 +14,7 @@ export const FIXED: Record<string, string> = {
   weeklyRollup: 'dossier.skills.weeklyRollup',
   tidyBrain: 'dossier.skills.tidyBrain',
   logTranscript: 'dossier.skills.logTranscript',
+  'drop-to-blackops': 'dossier.skills.dropToBlackOps',
   catchUp: 'dossier.skills.catchUp',
 };
 

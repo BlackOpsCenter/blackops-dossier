@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- One-way BlackOps drop: **Dossier: Drop to BlackOps** posts a reviewed note or selection to `https://www.blackopscenter.com/api/drop` with a write-only token. There's a pre-send preview, a 20 KB cap, and no read call. Store the token with **Dossier: Set BlackOps Drop Token** (SecretStorage) or in a gitignored `.env` as `BLACKOPS_DROP_TOKEN`. **Drop to BlackOps** in the Projects panel drafts a sanitized note first.
+
 ## 0.7.0
 
 - Copy buttons: every quote, callout and code block in Live Preview has a copy button in its top right corner. A quote copies as plain text, without its `>` markers, bold, highlight or link Markdown; a callout keeps its title and drops `[!type]`; a code block copies its code without the fences or language. The button shows "Copied" for a moment.
