@@ -3,7 +3,7 @@
 export type SkillPlace = 'title' | 'menu' | 'project';
 
 export interface SkillButton {
-  /** Stable id. The built-in buttons use startDay, endDay, weeklyRollup, tidyBrain, logTranscript and catchUp. */
+  /** Stable id. The built-in buttons use startDay, endDay, weeklyRollup, tidyBrain, logTranscript, drop-to-blackops and catchUp. */
   id: string;
   label: string;
   /** The text sent to chat. {project}, {section} and {brain} are filled in. */
@@ -22,6 +22,15 @@ export const DEFAULT_SKILLS: SkillButton[] = [
   { id: 'weeklyRollup', label: 'Weekly rollup', prompt: "Use the weekly-rollup skill to write this week's rollup.", send: true, place: 'menu', newChat: false },
   { id: 'tidyBrain', label: 'Tidy brain', prompt: 'Use the tidy-brain skill to check this brain and fix what can be fixed.', send: true, place: 'menu', newChat: false },
   { id: 'logTranscript', label: 'Log a transcript', prompt: 'Use the log-a-transcript skill to log this transcript: ', send: false, place: 'menu', newChat: false },
+  {
+    id: 'drop-to-blackops',
+    label: 'Drop to BlackOps',
+    prompt:
+      'Draft a sanitized note I can drop one-way to my personal BlackOps brain. Before you write it, strip company names, client names, internal URLs, tickets, and proprietary code snippets. Show me the draft and stop. Do not send it anywhere. I will review it, then run Dossier: Drop to BlackOps.',
+    send: true,
+    place: 'menu',
+    newChat: true,
+  },
   { id: 'catchUp', label: 'Catch me up', prompt: 'Use the summarize-section skill to catch me up on the {project} project (section {section}).', send: true, place: 'project', newChat: false },
 ];
 
@@ -30,7 +39,7 @@ const PLACES: SkillPlace[] = ['title', 'menu', 'project'];
 /**
  * Read the dossier.skills.buttons setting. Entries without a label or prompt are dropped;
  * anything that isn't a list gives the defaults. An entry may reuse a built-in id to change
- * that button's prompt. Without its own newChat, End of day starts a fresh chat and the rest don't.
+ * that button's prompt. Without its own newChat, End of day and Drop to BlackOps start a fresh chat and the rest don't.
  */
 export function readSkillButtons(raw: unknown): SkillButton[] {
   if (!Array.isArray(raw)) return DEFAULT_SKILLS;
@@ -46,7 +55,7 @@ export function readSkillButtons(raw: unknown): SkillButton[] {
     if (seen.has(id)) id = `${id}-${i + 1}`;
     seen.add(id);
     const place = PLACES.includes(e.place as SkillPlace) ? (e.place as SkillPlace) : 'menu';
-    const newChat = typeof e.newChat === 'boolean' ? e.newChat : id === 'endDay';
+    const newChat = typeof e.newChat === 'boolean' ? e.newChat : id === 'endDay' || id === 'drop-to-blackops';
     out.push({ id, label, prompt, send: e.send !== false, place, newChat });
   });
   return out;
