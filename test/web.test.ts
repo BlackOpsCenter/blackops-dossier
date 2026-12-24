@@ -9,7 +9,6 @@ import { applyChanges, diffLines, rebaseEdit } from '../src/core/textdiff';
 import { applyLineEdits, frameDocument, noteHref, NoteEditorFrame, safeHref } from '../src/web/host';
 import { cycleHeading, insertLink, toggleBullet, toggleCheckbox, toggleWrap } from '../src/webview/formatting';
 import { noteSection } from '../src/webview/render';
-import { yamlRows } from '../src/webview/header';
 
 const sent: WebviewMessage[] = [];
 let view: () => EditorView;
@@ -361,19 +360,69 @@ describe('web host', () => {
   });
 });
 
+describe('properties over several lines', () => {
+  const PROPS = [
+    'goal: >-',
+    '  Beans before frost,',
+    '  peas after.',
+    '',
+    '  Kale: any time. # not a comment',
+    'steps: |',
+    '  Dig',
+    '    deep',
+    '  - Water',
+    'quoted: "One line',
+    '  and the \\"next\\""',
+    'beds:',
+    '- >-',
+    '  North',
+    '  side',
+    '- South',
+    'plan:',
+    '  who:',
+    '    - Ann',
+    'after: yes it is',
+  ];
+  const value = (key: string) => document.querySelector<HTMLElement>(`[data-property-key="${key}"] .metadata-property-value`)!;
+  const last = () => sent.filter((m) => m.type === 'edit').at(-1);
+
+  it.each(['\n', '\r\n'])('shows their text, and leaves their lines alone (%j)', (eol) => {
+    const note = ['---', ...PROPS, '---', 'Body.'].join(eol);
+    send({ type: 'init', text: note, eol, settings: settings(), notes: [], docPath: '', css: '', meta: META });
+    expect(value('goal').textContent).toBe('Beans before frost, peas after.\nKale: any time. # not a comment');
+    expect(value('steps').textContent).toBe('Dig\n  deep\n- Water');
+    expect(value('quoted').textContent).toBe('One line and the "next"');
+    expect([...value('beds').children].map((e) => e.textContent)).toEqual(['North side', 'South']);
+    expect(value('plan').textContent).toBe('who:\n  - Ann');
+    expect(value('plan').querySelector('input, textarea')).toBeNull();
+    expect(last()).toBeUndefined();
+
+    // A click goes behind the value, not behind the `>-`, where typing would break the block.
+    value('goal').click();
+    const at = view().state.doc.lineAt(view().state.selection.main.head);
+    expect(at.text).toBe('  Kale: any time. # not a comment');
+    expect(last()).toBeUndefined();
+
+    const type = (insert: string, pos: number) => {
+      view().dispatch({ changes: { from: pos, insert }, userEvent: 'input.type' });
+      const edit = last() as Extract<WebviewMessage, { type: 'edit' }>;
+      return applyLineEdits(note, edit.changes);
+    };
+    const doc = view().state.doc.toString();
+    expect(type(' More', doc.length)).toBe(note + ' More');
+    sent.length = 0;
+    view().dispatch({ changes: { from: doc.length, to: doc.length + 5 } });
+    expect(type('!', doc.indexOf('yes it is') + 9)).toBe(note.replace('yes it is', 'yes it is!'));
+    init();
+  });
+});
+
 describe('note parts', () => {
   it('takes a section, a block or the whole note without frontmatter', () => {
     const n = '---\na: 1\n---\nintro\n## A\nx ^b1\n### B\ny\n## C\nz';
     expect(noteSection(n)).toBe('intro\n## A\nx ^b1\n### B\ny\n## C\nz');
     expect(noteSection(n, 'A')).toBe('## A\nx ^b1\n### B\ny');
     expect(noteSection(n, '^b1')).toBe('x');
-  });
-  it('reads frontmatter rows', () => {
-    expect(yamlRows('a: 1\ntags: ["x", y]\nb:\n  - q')).toEqual([
-      { key: 'a', values: ['1'], list: false },
-      { key: 'tags', values: ['x', 'y'], list: true },
-      { key: 'b', values: ['q'], list: true },
-    ]);
   });
 });
 

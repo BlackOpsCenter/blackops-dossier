@@ -4,6 +4,7 @@
  * scalar or list keys for the Projects panel, so this reads keys from a YAML
  * block without pulling in a YAML library.
  */
+import { readProperties, type Property } from './properties';
 
 export interface Frontmatter {
   /** Offset just past the closing `---` line, or 0 when the note has none. */
@@ -62,46 +63,26 @@ function parseInlineList(value: string): string[] {
   return out.map(unquote).filter(Boolean);
 }
 
-/** Read a key that may hold a scalar, an inline list or a block list. */
-function readList(lines: string[], key: RegExp): string[] | undefined {
-  for (let i = 0; i < lines.length; i++) {
-    const m = key.exec(lines[i]);
-    if (!m) continue;
-    const rest = lines[i].slice(m[0].length).trim();
-    if (rest.startsWith('[')) return parseInlineList(rest);
-    if (rest) return [unquote(rest)].filter(Boolean);
-    const items: string[] = [];
-    for (let j = i + 1; j < lines.length; j++) {
-      const item = /^\s*-\s+(.*)$/.exec(lines[j]);
-      if (item) {
-        const v = unquote(item[1]);
-        if (v) items.push(v);
-      } else if (/^\s*$/.test(lines[j])) {
-        continue;
-      } else {
-        break;
-      }
-    }
-    return items;
-  }
-  return undefined;
+/** What a property says, one entry a value. */
+function valuesOf(p: Property): string[] {
+  if (p.kind !== 'source') return p.values.map(oneLine).filter(Boolean);
+  // Links without quotes, `[[[One]], [[Two]]]`, are lists in a list to YAML and links to everyone else.
+  if (p.text.startsWith('[')) return parseInlineList(oneLine(p.text));
+  return [...p.text.matchAll(/^-[ \t]+(.*)$/gm)].map((m) => unquote(m[1])).filter(Boolean);
 }
+const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ').trim();
 
 export function parseFrontmatter(text: string): Frontmatter {
   const split = splitFrontmatter(text);
   if (!split) return { end: 0, aliases: [], tags: [] };
-  const lines = split.yaml.split(/\r?\n/);
-  let title: string | undefined;
-  for (const line of lines) {
-    const m = /^title:\s*(.*)$/.exec(line);
-    if (m) {
-      const v = unquote(m[1]);
-      if (v) title = v;
-      break;
-    }
-  }
-  const aliases = readList(lines, /^aliases:/) ?? readList(lines, /^alias:/) ?? [];
-  const tags = (readList(lines, /^tags:/) ?? []).map((t) => t.replace(/^#/, ''));
+  const props = readProperties(split.yaml);
+  const read = (key: string) => {
+    const p = props.find((x) => x.key === key);
+    return p && valuesOf(p);
+  };
+  const title = props.map((p) => (p.key === 'title' && p.kind === 'text' ? oneLine(p.text) : '')).find(Boolean);
+  const aliases = read('aliases') ?? read('alias') ?? [];
+  const tags = (read('tags') ?? []).map((t) => t.replace(/^#/, ''));
   return { end: split.end, title, aliases, tags };
 }
 
@@ -113,12 +94,19 @@ export function readFields(text: string, keys: readonly string[]): Record<string
   const split = splitFrontmatter(text);
   const out: Record<string, string[]> = {};
   if (!split) return out;
-  const lines = split.yaml.split(/\r?\n/);
+  const props = readProperties(split.yaml);
   for (const key of keys) {
-    const list = readList(lines, new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':'));
-    if (list !== undefined) out[key] = list;
+    const p = props.find((x) => x.key === key);
+    if (p) out[key] = valuesOf(p);
   }
   return out;
+}
+
+/** Whether a key holds something `setFieldEdit` can't write back: a map, or a list of maps or lists. */
+export function holdsNestedValue(text: string, key: string): boolean {
+  const split = splitFrontmatter(text);
+  const p = split && readProperties(split.yaml).find((x) => x.key === key);
+  return !!p && p.kind === 'source' && !p.text.startsWith('[');
 }
 
 /** A YAML scalar as Dossier writes it: plain where that's safe, double-quoted otherwise. */
@@ -168,33 +156,9 @@ export function setFieldEdit(text: string, key: string, values: string[], opts: 
   const lines = split.yaml.split(/\r?\n/);
   // The yaml block ends with the newline before the closing fence; split leaves a trailing ''.
   if (lines.length && lines[lines.length - 1] === '') lines.pop();
-  const keyRe = new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':(.*)$');
-  const at = lines.findIndex((l) => keyRe.test(l));
-
-  let out: string[];
-  if (at === -1) {
-    out = [...lines, ...render(!!opts.list)];
-  } else {
-    const rest = keyRe.exec(lines[at])![1].trim();
-    let last = at;
-    let wasList = rest.startsWith('[');
-    if (!rest) {
-      // A block list or nested value: every following item, indented or blank line.
-      for (let j = at + 1; j < lines.length; j++) {
-        if (/^\s*-\s/.test(lines[j]) || /^\s*-$/.test(lines[j])) {
-          wasList = true;
-          last = j;
-        } else if (/^\s+\S/.test(lines[j])) {
-          last = j;
-        } else if (/^\s*$/.test(lines[j])) {
-          continue;
-        } else {
-          break;
-        }
-      }
-    }
-    out = [...lines.slice(0, at), ...render(!!opts.list || wasList), ...lines.slice(last + 1)];
-  }
+  const old = readProperties(split.yaml).find((p) => p.key === key);
+  const isList = !!old && (old.kind === 'list' || /^[[-]/.test(old.text));
+  const out = old ? [...lines.slice(0, old.from), ...render(!!opts.list || isList), ...lines.slice(old.to + 1)] : [...lines, ...render(!!opts.list)];
   const yaml = out.length ? out.join(nl) + nl : '';
   return { start: yamlStart, end: yamlStart + split.yaml.length, insert: yaml };
 }

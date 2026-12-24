@@ -442,6 +442,17 @@ hr.vl-hr {
   border-radius: 2em;
   padding: 0 0.6em;
 }
+.vl-property-text {
+  min-width: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vl-property-source {
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
 .vl-frontmatter-line {
   font-family: var(--font-monospace);
   font-size: 0.85em;

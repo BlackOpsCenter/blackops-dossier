@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { setFieldEdit } from './core/frontmatter';
+import { holdsNestedValue, setFieldEdit } from './core/frontmatter';
 import { titleOf, type BrainView, type ProjectView, type WorkField } from './core/dashboard';
 import { repoKey, repoWebUrl, shortRepoText } from './core/gitRemote';
 import { isoDate } from './core/tasks';
@@ -220,6 +220,10 @@ export class WorkEditor {
       return undefined;
     }
     const doc = await vscode.workspace.openTextDocument(uri);
+    if (holdsNestedValue(doc.getText(), field)) {
+      void vscode.window.showWarningMessage(`${path.basename(uri.path)} keeps more than names under ${field}, so change it in the note itself.`);
+      return undefined;
+    }
     const wasDirty = doc.isDirty;
     const e = setFieldEdit(doc.getText(), field, values, { list: field === 'key_notes' });
     const edit = new vscode.WorkspaceEdit();

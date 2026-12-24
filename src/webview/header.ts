@@ -2,34 +2,10 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import type { EditorState } from '@codemirror/state';
 import { splitFrontmatter } from '../core/frontmatter';
+import { readProperties, type Property } from '../core/properties';
 import type { HostProperty, NoteMeta, WebviewMessage } from '../core/protocol';
 import { icon } from './icons';
-
-/** One frontmatter key as Properties shows it. `list` values draw as pills. */
-export interface YamlRow {
-  key: string;
-  values: string[];
-  list: boolean;
-}
-
-const unquote = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, '$2');
-
-export function yamlRows(yaml: string): YamlRow[] {
-  const rows: YamlRow[] = [];
-  for (const raw of yaml.split(/\r?\n/)) {
-    const kv = /^([A-Za-z0-9_-][^:]*):\s*(.*)$/.exec(raw);
-    const item = /^\s*-\s+(.*)$/.exec(raw);
-    if (kv) {
-      const inline = /^\[(.*)\]$/.exec(kv[2].trim());
-      rows.push(inline ? { key: kv[1], values: inline[1].split(',').map(unquote).filter(Boolean), list: true } : { key: kv[1], values: [unquote(kv[2])].filter(Boolean), list: false });
-    } else if (item && rows.length) {
-      const last = rows[rows.length - 1];
-      last.values.push(unquote(item[1]));
-      last.list = true;
-    }
-  }
-  return rows;
-}
+import { drawProperty } from './propertyValue';
 
 export class NoteHeader extends WidgetType {
   private readonly dom = document.createElement('div');
@@ -159,7 +135,7 @@ export class NoteHeader extends WidgetType {
   private draw() {
     if (!this.meta) return;
     const managed = new Set(this.opts.managedKeys());
-    const yaml = yamlRows(this.yaml ?? '');
+    const yaml = readProperties(this.yaml ?? '');
     const own = yaml.filter((r) => !managed.has(r.key));
     const hidden = yaml.filter((r) => managed.has(r.key));
     const readOnly = this.opts.readOnly();
@@ -280,33 +256,18 @@ export class NoteHeader extends WidgetType {
     value.appendChild(box);
   }
 
-  /** Frontmatter stays YAML. Clicking a value puts the caret on its line. */
-  private yamlRow(r: YamlRow): HTMLElement {
-    const { row, value } = this.row(r.key, r.key, r.list ? 'multitext' : 'text');
-    if (r.list) {
-      for (const v of r.values) {
-        const pill = document.createElement('span');
-        pill.className = 'multi-select-pill';
-        pill.textContent = v;
-        value.appendChild(pill);
-      }
-    } else {
-      value.textContent = r.values[0] ?? '';
-    }
+  /** Frontmatter stays YAML, so nothing here writes it. Clicking a value puts the caret behind it in the note. */
+  private yamlRow(p: Property): HTMLElement {
+    const { row, value } = this.row(p.key, p.key, p.kind === 'list' ? 'multitext' : 'text');
+    drawProperty(value, p);
     value.classList.add('vl-yaml-value');
     value.addEventListener('click', () => {
       const view = this.opts.view();
-      if (!view || view.state.readOnly) return;
-      const end = bodyStart(view.state);
-      for (let n = 2; n <= view.state.doc.lines; n++) {
-        const line = view.state.doc.line(n);
-        if (line.from >= end) break;
-        if (line.text.startsWith(`${r.key}:`)) {
-          view.dispatch({ selection: { anchor: line.to }, scrollIntoView: true });
-          view.focus();
-          return;
-        }
-      }
+      const now = readProperties(this.yaml ?? '').find((x) => x.key === p.key);
+      if (!view || !now || view.state.readOnly) return;
+      // The first line of the YAML is the note's second.
+      view.dispatch({ selection: { anchor: view.state.doc.line(now.to + 2).to }, scrollIntoView: true });
+      view.focus();
     });
     return row;
   }

@@ -601,6 +601,17 @@ button.metadata-properties-heading:hover {
 .vl-yaml-value {
   cursor: text;
 }
+.vl-property-text {
+  min-width: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vl-property-source {
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
 .metadata-input {
   width: 100%;
   margin: 0;

@@ -8,8 +8,10 @@ import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetTy
 import type { SyntaxNode } from '@lezer/common';
 import { parseWikiLinkBody, isImageTarget } from '../core/wikilinks';
 import { findTaskDates, toggleTaskLine as toggle } from '../core/tasks';
+import { readProperties } from '../core/properties';
 import type { NoteIndex } from '../core/resolve';
 import { codeAt, codeText, plainCopy, quoteAt, quoteText } from './plainText';
+import { drawProperty } from './propertyValue';
 import { noteSection, renderInline, renderNote } from './render';
 import { calloutIcon } from './icons';
 
@@ -696,39 +698,18 @@ class PropertiesWidget extends WidgetType {
     wrap.appendChild(head);
     const list = document.createElement('div');
     list.className = 'metadata-properties';
-    let current: HTMLElement | null = null;
-    for (const raw of this.yaml.split(/\r?\n/)) {
-      const kv = /^([A-Za-z0-9_-][^:]*):\s*(.*)$/.exec(raw);
-      const item = /^\s*-\s+(.*)$/.exec(raw);
-      if (kv) {
-        const row = document.createElement('div');
-        row.className = 'metadata-property';
-        row.dataset.propertyKey = kv[1];
-        const k = document.createElement('div');
-        k.className = 'metadata-property-key';
-        k.textContent = kv[1];
-        const v = document.createElement('div');
-        v.className = 'metadata-property-value';
-        const inline = /^\[(.*)\]$/.exec(kv[2].trim());
-        if (inline) {
-          for (const part of inline[1].split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean)) {
-            const pill = document.createElement('span');
-            pill.className = 'multi-select-pill';
-            pill.textContent = part;
-            v.appendChild(pill);
-          }
-        } else {
-          v.textContent = kv[2].replace(/^["']|["']$/g, '');
-        }
-        row.append(k, v);
-        list.appendChild(row);
-        current = v;
-      } else if (item && current) {
-        const pill = document.createElement('span');
-        pill.className = 'multi-select-pill';
-        pill.textContent = item[1].replace(/^["']|["']$/g, '');
-        current.appendChild(pill);
-      }
+    for (const p of readProperties(this.yaml)) {
+      const row = document.createElement('div');
+      row.className = 'metadata-property';
+      row.dataset.propertyKey = p.key;
+      const k = document.createElement('div');
+      k.className = 'metadata-property-key';
+      k.textContent = p.key;
+      const v = document.createElement('div');
+      v.className = 'metadata-property-value';
+      drawProperty(v, p);
+      row.append(k, v);
+      list.appendChild(row);
     }
     wrap.appendChild(list);
     return blockBox(wrap);
