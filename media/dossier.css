@@ -151,7 +151,13 @@ body {
 .markdown-source-view .cm-scroller {
   font-family: inherit;
   line-height: inherit;
-  padding: 24px 32px 40vh;
+  padding: 24px 32px 0;
+}
+/* No min-height: CodeMirror measures its lines again when this box changes height, and in a short note a
+   minimum would hide that a picture had loaded. The room to click under the text is padding. */
+.markdown-source-view .cm-editor .cm-content {
+  min-height: 0;
+  padding-bottom: 40vh;
 }
 .markdown-source-view .cm-content {
   caret-color: var(--text-normal);

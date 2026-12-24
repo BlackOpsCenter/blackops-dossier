@@ -103,6 +103,9 @@ class BulletWidget extends WidgetType {
     s.textContent = '•';
     return s;
   }
+  ignoreEvent() {
+    return false;
+  }
 }
 
 class LinkWidget extends WidgetType {
@@ -141,11 +144,13 @@ class ImageWidget extends WidgetType {
   eq(o: ImageWidget) {
     return o.target === this.target && o.wiki === this.wiki && o.alt === this.alt && o.width === this.width;
   }
-  toDOM() {
+  toDOM(view: EditorView) {
     const wrap = document.createElement('span');
     wrap.className = 'image-embed vl-image';
     const img = document.createElement('img');
     img.alt = this.alt;
+    // The picture arrives after the line was measured, and pushes everything under it down.
+    img.addEventListener('load', () => view.requestMeasure());
     if (this.width) img.width = this.width;
     wrap.appendChild(img);
     this.ctx.resolveImage(this.target, this.wiki).then((src) => {
@@ -153,6 +158,7 @@ class ImageWidget extends WidgetType {
       else {
         wrap.classList.add('is-unresolved');
         wrap.textContent = `Image not found: ${this.target}`;
+        view.requestMeasure();
       }
     });
     return wrap;
@@ -228,6 +234,9 @@ class DateChipWidget extends WidgetType {
     s.textContent = `${this.emoji.replace('️', '')} ${formatDate(this.date)}`;
     return s;
   }
+  ignoreEvent() {
+    return false;
+  }
 }
 
 class HrWidget extends WidgetType {
@@ -238,6 +247,9 @@ class HrWidget extends WidgetType {
     const hr = document.createElement('hr');
     hr.className = 'vl-hr';
     return hr;
+  }
+  ignoreEvent() {
+    return false;
   }
 }
 
@@ -260,6 +272,9 @@ class CalloutIconWidget extends WidgetType {
     icon.append(calloutIcon(this.type));
     wrap.append(icon, s);
     return wrap;
+  }
+  ignoreEvent() {
+    return false;
   }
 }
 
@@ -647,6 +662,23 @@ const inlinePlugin = ViewPlugin.fromClass(
 
 // ---------------------------------------------------------------- block widgets: frontmatter and tables
 
+/**
+ * CodeMirror takes a line's or a block's height from its box, and a margin isn't in the box. Everything
+ * under a block with a margin then counts as higher up than it's drawn, and clicks and arrow keys land
+ * on the wrong line. So a block goes in a box that holds its margins, and nothing directly in the note
+ * has any of its own, whatever a theme says.
+ */
+function blockBox(content: HTMLElement): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'vl-block';
+  box.appendChild(content);
+  return box;
+}
+const measurableBlocks = EditorView.theme({
+  '.cm-content > *': { marginTop: '0 !important', marginBottom: '0 !important' },
+  '.cm-content > .cm-line, .cm-content > .vl-block, .cm-content > .vl-note-header': { display: 'flow-root' },
+});
+
 class PropertiesWidget extends WidgetType {
   constructor(readonly yaml: string, readonly from: number) {
     super();
@@ -699,7 +731,7 @@ class PropertiesWidget extends WidgetType {
       }
     }
     wrap.appendChild(list);
-    return wrap;
+    return blockBox(wrap);
   }
   ignoreEvent() {
     return false;
@@ -774,7 +806,7 @@ class TableWidget extends WidgetType {
     table.append(thead, tbody);
     wrap.appendChild(table);
     wrap.dataset.pos = String(this.from);
-    return wrap;
+    return blockBox(wrap);
   }
   ignoreEvent() {
     return false;
@@ -871,6 +903,7 @@ export function livePreview(handlers: LinkHandlers, getSettings: () => { addDone
     indexVersion,
     inlinePlugin,
     blockField,
+    measurableBlocks,
     // Copying text inside a quote gives the text, not its "> " Markdown.
     EditorView.clipboardOutputFilter.of(plainCopy),
     EditorView.domEventHandlers({

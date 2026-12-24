@@ -469,8 +469,10 @@ body {
   padding: var(--file-margins);
 }
 .markdown-source-view.mod-cm6 .cm-content {
-  padding: 0;
-  min-height: 60vh;
+  /* No min-height: CodeMirror measures its lines again when this box changes height, and in a short note a
+     minimum would hide that a picture or an embed had loaded. The room to click under the text is padding. */
+  min-height: 0;
+  padding: 0 0 50vh;
   caret-color: var(--caret-color);
   font-family: var(--font-text);
   white-space: pre-wrap;
@@ -479,7 +481,6 @@ body {
 .markdown-source-view.mod-cm6 .cm-sizer {
   position: relative;
   min-height: 100%;
-  padding-bottom: 40vh;
 }
 .markdown-source-view.mod-cm6.is-readable-line-width .cm-sizer {
   max-width: var(--file-line-width);
