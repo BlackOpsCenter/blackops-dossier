@@ -634,6 +634,7 @@
     "package": "npm run build:prod && vsce package --no-dependencies",
     "vscode:prepublish": "npm run build:prod",
     "build:prod": "node scripts/build.mjs --production",
+    "build:web": "node scripts/build-web.mjs --production",
     "demo": "npm run build:prod && node scripts/demo.mjs demo.html",
     "demo:brain": "node scripts/make-demo-brain.mjs"
   },
