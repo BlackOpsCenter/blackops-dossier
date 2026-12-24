@@ -3,13 +3,15 @@
  * rendered everywhere except on the lines the selection touches.
  */
 import { syntaxTree } from '@codemirror/language';
-import { EditorState, Range, StateField, Extension, Facet } from '@codemirror/state';
+import { EditorState, Range, StateEffect, StateField, Extension, Facet } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { parseWikiLinkBody, isImageTarget } from '../core/wikilinks';
 import { findTaskDates, toggleTaskLine as toggle } from '../core/tasks';
 import type { NoteIndex } from '../core/resolve';
 import { codeAt, codeText, plainCopy, quoteAt, quoteText } from './plainText';
+import { noteSection, renderInline, renderNote } from './render';
+import { calloutIcon } from './icons';
 
 export interface PreviewContext {
   index: () => NoteIndex;
@@ -18,15 +20,43 @@ export interface PreviewContext {
   today: () => string;
   /** Put text on the clipboard (through the host: the webview can't count on the browser clipboard). */
   copy: (text: string) => void;
+  /** Web: this link target was looked up and there is no such note. In VS Code the index alone decides. */
+  isMissing: (target: string) => boolean;
+  /** Web: another note's Markdown, for embeds and hover cards. */
+  getNote?: (target: string) => Promise<{ title: string; markdown: string } | null>;
 }
 export const previewContext = Facet.define<PreviewContext, PreviewContext>({ combine: (v) => v[0] });
+
+/** True when the editor runs in a web page instead of VS Code: it owns more of the behaviour there. */
+export const webHost = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean) });
+
+/** Extra block drawn above the first line (title and properties in the web host). */
+export const headerWidget = Facet.define<WidgetType, WidgetType | null>({ combine: (v) => v[0] ?? null });
+
+const focusEffect = StateEffect.define<boolean>();
+/** Whether the caret is in the editor. Obsidian draws everything once you click away; VS Code keeps the last line raw. */
+const focusField = StateField.define<boolean>({
+  create: (s) => !s.facet(webHost),
+  update(value, tr) {
+    for (const e of tr.effects) if (e.is(focusEffect)) value = e.value;
+    return value;
+  },
+});
+const trackFocus = EditorView.focusChangeEffect.of((state, focusing) => (state.facet(webHost) ? focusEffect.of(focusing) : null));
+
+export const focusTracking: Extension = [focusField, trackFocus];
+
+/** The ranges whose Markdown shows as written. */
+function shownRanges(state: EditorState) {
+  return state.field(focusField, false) === false ? [] : state.selection.ranges;
+}
 
 // ---------------------------------------------------------------- helpers
 
 /** Line numbers touched by any selection range. Empty when the editor is not focused and has never been clicked. */
 function activeLines(state: EditorState): Set<number> {
   const out = new Set<number>();
-  for (const r of state.selection.ranges) {
+  for (const r of shownRanges(state)) {
     const a = state.doc.lineAt(r.from).number;
     const b = state.doc.lineAt(r.to).number;
     for (let n = a; n <= b; n++) out.add(n);
@@ -35,7 +65,7 @@ function activeLines(state: EditorState): Set<number> {
 }
 
 function selectionTouches(state: EditorState, from: number, to: number): boolean {
-  return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+  return shownRanges(state).some((r) => r.from <= to && r.to >= from);
 }
 
 const hidden = Decoration.replace({});
@@ -94,7 +124,7 @@ class LinkWidget extends WidgetType {
     a.className = 'cm-hmd-internal-link vl-wikilink' + (this.resolved ? '' : ' is-unresolved') + (this.embed ? ' vl-embed-link' : '');
     a.dataset.target = this.target;
     if (this.subpath) a.dataset.subpath = this.subpath;
-    a.title = this.tooltip;
+    if (this.tooltip) a.title = this.tooltip;
     a.setAttribute('role', 'link');
     a.textContent = (this.embed ? '↳ ' : '') + this.text;
     return a;
@@ -129,6 +159,60 @@ class ImageWidget extends WidgetType {
   }
 }
 
+/** `![[Note]]`: the other note, drawn in place and read-only. */
+/** The editor inside each drawn embed, to take down with it. */
+const embedded = new WeakMap<HTMLElement, EditorView>();
+const goneEmbeds = new WeakSet<HTMLElement>();
+
+class EmbedWidget extends WidgetType {
+  constructor(readonly target: string, readonly subpath: string | undefined, readonly ctx: PreviewContext) {
+    super();
+  }
+  eq(o: EmbedWidget) {
+    return o.target === this.target && o.subpath === this.subpath;
+  }
+  toDOM(view: EditorView) {
+    const wrap = document.createElement('div');
+    wrap.className = 'internal-embed markdown-embed inline-embed is-loaded vl-embed';
+    const title = document.createElement('div');
+    title.className = 'embed-title markdown-embed-title';
+    title.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      view.state.facet(linkHandlers).openLink(this.target, this.subpath, e.metaKey || e.ctrlKey);
+    });
+    title.setAttribute('role', 'link');
+    title.textContent = this.subpath && !this.subpath.startsWith('^') ? `${this.target} > ${this.subpath}` : this.target;
+    const body = document.createElement('div');
+    body.className = 'markdown-embed-content';
+    wrap.append(title, body);
+    void this.ctx.getNote!(this.target).then((note) => {
+      if (!note) {
+        wrap.classList.add('is-unresolved');
+        body.textContent = `There's no note called "${this.target}" yet.`;
+      } else {
+        // An embed inside an embed stays a link, so two notes that embed each other can't loop.
+        const inner: PreviewContext = { ...this.ctx, getNote: undefined };
+        // Scrolled away while the note loaded.
+        if (goneEmbeds.has(wrap)) return;
+        const nested = renderNote(noteSection(note.markdown, this.subpath), inner, view.state.facet(linkHandlers));
+        embedded.set(wrap, nested);
+        body.appendChild(nested.dom);
+      }
+      view.requestMeasure();
+    });
+    return wrap;
+  }
+  destroy(dom: HTMLElement) {
+    goneEmbeds.add(dom);
+    embedded.get(dom)?.destroy();
+    embedded.delete(dom);
+  }
+  /** The embedded note is an editor of its own and handles its own clicks. */
+  ignoreEvent() {
+    return true;
+  }
+}
+
 class DateChipWidget extends WidgetType {
   constructor(readonly kind: string, readonly emoji: string, readonly date: string, readonly overdue: boolean) {
     super();
@@ -158,17 +242,24 @@ class HrWidget extends WidgetType {
 }
 
 class CalloutIconWidget extends WidgetType {
-  constructor(readonly type: string, readonly title: string) {
+  constructor(readonly type: string, readonly title: string, readonly icon: boolean) {
     super();
   }
   eq(o: CalloutIconWidget) {
-    return o.type === this.type && o.title === this.title;
+    return o.type === this.type && o.title === this.title && o.icon === this.icon;
   }
   toDOM() {
     const s = document.createElement('span');
     s.className = 'callout-title-inner';
     s.textContent = this.title || this.type.charAt(0).toUpperCase() + this.type.slice(1);
-    return s;
+    if (!this.icon) return s;
+    const wrap = document.createElement('span');
+    wrap.className = 'callout-title';
+    const icon = document.createElement('span');
+    icon.className = 'callout-icon';
+    icon.append(calloutIcon(this.type));
+    wrap.append(icon, s);
+    return wrap;
   }
 }
 
@@ -246,6 +337,7 @@ function formatDate(iso: string): string {
 function buildDecorations(view: EditorView): DecorationSet {
   const { state } = view;
   const ctx = state.facet(previewContext);
+  const web = state.facet(webHost);
   const active = activeLines(state);
   const today = ctx.today();
   const decos: Range<Decoration>[] = [];
@@ -358,7 +450,7 @@ function buildDecorations(view: EditorView): DecorationSet {
     const link = parseWikiLinkBody(body);
     const index = ctx.index();
     const res = link.target ? index.resolve(link.target, ctx.docPath()) : null;
-    const resolved = !link.target || !!res;
+    const resolved = !link.target || !!res || (web && !ctx.isMissing(link.target));
     const touching = selectionTouches(state, node.from, node.to);
     if (embed && isImageTarget(link.target)) {
       if (touching) {
@@ -377,10 +469,12 @@ function buildDecorations(view: EditorView): DecorationSet {
       mark(inner[0], inner[1], 'cm-hmd-internal-link vl-wikilink-source' + (resolved ? '' : ' is-unresolved'), {
         'data-target': link.target,
         ...(link.subpath ? { 'data-subpath': link.subpath } : {}),
-        title: `${tooltip}\n(Ctrl/Cmd-click to open)`.trim(),
+        ...(web ? {} : { title: `${tooltip}\n(Ctrl/Cmd-click to open)`.trim() }),
       });
+    } else if (embed && web && ctx.getNote && link.target) {
+      decos.push(Decoration.replace({ widget: new EmbedWidget(link.target, link.subpath, ctx) }).range(node.from, node.to));
     } else {
-      decos.push(Decoration.replace({ widget: new LinkWidget(link.display, link.target, link.subpath, resolved, tooltip, embed) }).range(node.from, node.to));
+      decos.push(Decoration.replace({ widget: new LinkWidget(link.display, link.target, link.subpath, resolved, web ? '' : tooltip, embed) }).range(node.from, node.to));
     }
   }
 
@@ -419,7 +513,7 @@ function buildDecorations(view: EditorView): DecorationSet {
     for (let n = startLine; n <= endLine; n++) {
       const line = state.doc.line(n);
       if (callout) {
-        const cls = ['HyperMD-quote', 'HyperMD-callout', 'vl-callout'];
+        const cls = ['HyperMD-quote', 'HyperMD-callout', 'vl-callout', ...(web ? ['callout'] : [])];
         if (n === startLine) cls.push('vl-callout-title');
         if (n === endLine) cls.push('vl-callout-last');
         decos.push(Decoration.line({ class: cls.join(' '), attributes: { 'data-callout': callout[2].toLowerCase() } }).range(line.from));
@@ -431,7 +525,44 @@ function buildDecorations(view: EditorView): DecorationSet {
     }
     if (callout && !active.has(startLine)) {
       const start = first.from + callout[1].length;
-      decos.push(Decoration.replace({ widget: new CalloutIconWidget(callout[2].toLowerCase(), callout[4]) }).range(start, first.to));
+      decos.push(Decoration.replace({ widget: new CalloutIconWidget(callout[2].toLowerCase(), callout[4], web) }).range(start, first.to));
+    }
+  }
+
+  /**
+   * Obsidian's list layout: a hanging indent, one step per level, so wrapped text lines up with
+   * the text above it. The spaces that nest an item are hidden and the step takes their place.
+   */
+  function listLayout(node: SyntaxNode, line: { from: number; to: number; number: number; text: string }, markNode: SyntaxNode, bullet: boolean) {
+    let level = 0;
+    for (let p = node.parent; p; p = p.parent) if (p.name === 'BulletList' || p.name === 'OrderedList') level++;
+    const indent = /^[ \t]*/.exec(line.text)![0].length;
+    hide(line.from, Math.min(line.from + indent, markNode.from));
+    decos.push(Decoration.line({ class: `HyperMD-list-line HyperMD-list-line-${level} vl-list`, attributes: { style: `--vl-level:${level}` } }).range(line.from));
+    if (!bullet) mark(markNode.from, markNode.to, 'cm-formatting cm-formatting-list cm-formatting-list-ol list-number');
+    // Later lines of the same item (wrapped by hand, or a second paragraph) sit under its text.
+    const last = state.doc.lineAt(node.to).number;
+    const child = node.getChild('BulletList') ?? node.getChild('OrderedList');
+    const until = child ? state.doc.lineAt(child.from).number - 1 : last;
+    // Code keeps its own indentation; only what nests it in the item goes.
+    const code = new Set<number>();
+    const content = markNode.to - line.from + 1;
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.name !== 'FencedCode' && c.name !== 'CodeBlock') continue;
+      const end = state.doc.lineAt(c.to).number;
+      for (let n = state.doc.lineAt(c.from).number; n <= end; n++) code.add(n);
+    }
+    for (let n = line.number + 1; n <= until; n++) {
+      const l = state.doc.line(n);
+      if (code.has(n)) {
+        let cut = 0;
+        for (let col = 0; cut < l.text.length && col < content && /[ \t]/.test(l.text[cut]); cut++) col += l.text[cut] === '\t' ? 4 : 1;
+        hide(l.from, l.from + cut);
+        continue;
+      }
+      if (!l.text.trim() || /^\s*(>|```|~~~)/.test(l.text)) continue;
+      hide(l.from, l.from + /^[ \t]*/.exec(l.text)![0].length);
+      decos.push(Decoration.line({ class: `HyperMD-list-line HyperMD-list-line-nobullet vl-list vl-list-more`, attributes: { style: `--vl-level:${level}` } }).range(l.from));
     }
   }
 
@@ -462,13 +593,14 @@ function buildDecorations(view: EditorView): DecorationSet {
     const lineActive = active.has(line.number);
     const markText = state.sliceDoc(markNode.from, markNode.to);
     const bullet = /^[-*+]$/.test(markText);
+    if (web) listLayout(node, line, markNode, bullet);
     if (task) {
       const tm = task.getChild('TaskMarker');
       if (!tm) return;
       const status = state.sliceDoc(tm.from + 1, tm.to - 1);
       const checked = status !== ' ';
       lineClass(line.from, 'HyperMD-task-line' + (checked ? ' is-checked' : ''), { 'data-task': status });
-      if (checked) mark(tm.to, task.to, 'vl-task-done-text');
+      if (checked) mark(Math.min(tm.to + 1, task.to), task.to, 'vl-task-done-text');
       // Hide "- " before the checkbox unless the cursor is right on it.
       if (bullet && !selectionTouches(state, markNode.from, tm.to)) hide(markNode.from, tm.from);
       if (!selectionTouches(state, tm.from, tm.to)) decos.push(Decoration.replace({ widget: new CheckboxWidget(checked, status) }).range(tm.from, tm.to));
@@ -482,7 +614,7 @@ function buildDecorations(view: EditorView): DecorationSet {
       }
       return;
     }
-    lineClass(line.from, 'HyperMD-list-line');
+    if (!web) lineClass(line.from, 'HyperMD-list-line');
     if (bullet && !lineActive) decos.push(Decoration.replace({ widget: new BulletWidget() }).range(markNode.from, markNode.to));
   }
 
@@ -602,15 +734,16 @@ export function splitTableRow(line: string, lineFrom: number): Cell[] {
 }
 
 class TableWidget extends WidgetType {
-  constructor(readonly source: string, readonly from: number) {
+  /** `rich` draws links, bold and code inside cells; it changes when the link index does. */
+  constructor(readonly source: string, readonly from: number, readonly rich: PreviewContext | null = null, readonly version = 0) {
     super();
   }
   eq(o: TableWidget) {
-    return o.source === this.source && o.from === this.from;
+    return o.source === this.source && o.from === this.from && o.version === this.version;
   }
   toDOM() {
     const wrap = document.createElement('div');
-    wrap.className = 'cm-table-widget vl-table';
+    wrap.className = 'cm-table-widget vl-table' + (this.rich ? ' cm-embed-block markdown-rendered' : '');
     const table = document.createElement('table');
     const lines = this.source.split('\n');
     let offset = this.from;
@@ -630,7 +763,8 @@ class TableWidget extends WidgetType {
       const tr = document.createElement('tr');
       r.cells.forEach((c, i) => {
         const td = document.createElement(r.header ? 'th' : 'td');
-        td.textContent = c.text.replace(/\*\*|__|==|`/g, '').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2');
+        if (this.rich) td.appendChild(renderInline(c.text, this.rich));
+        else td.textContent = c.text.replace(/\*\*|__|==|`/g, '').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2');
         td.dataset.pos = String(c.pos);
         if (aligns[i]) td.style.textAlign = aligns[i];
         tr.appendChild(td);
@@ -649,10 +783,16 @@ class TableWidget extends WidgetType {
 
 function buildBlocks(state: EditorState): DecorationSet {
   const decos: Range<Decoration>[] = [];
+  const web = state.facet(webHost);
+  const header = state.facet(headerWidget);
+  if (header) decos.push(Decoration.widget({ widget: header, block: true, side: -1 }).range(0));
   syntaxTree(state).iterate({
     enter: (ref) => {
       if (ref.name === 'Frontmatter') {
-        if (!selectionTouches(state, ref.from, ref.to)) {
+        if (web && !selectionTouches(state, ref.from, ref.to)) {
+          // The header shows these as properties.
+          decos.push(Decoration.replace({ block: true }).range(ref.from, ref.to));
+        } else if (!selectionTouches(state, ref.from, ref.to)) {
           const text = state.sliceDoc(ref.from, ref.to);
           const yaml = text.split('\n').slice(1, -1).join('\n');
           decos.push(Decoration.replace({ widget: new PropertiesWidget(yaml, ref.from), block: true }).range(ref.from, ref.to));
@@ -667,7 +807,7 @@ function buildBlocks(state: EditorState): DecorationSet {
         const from = state.doc.lineAt(ref.from).from;
         const to = state.doc.lineAt(ref.to).to;
         if (!selectionTouches(state, from, to)) {
-          decos.push(Decoration.replace({ widget: new TableWidget(state.sliceDoc(from, to), from), block: true }).range(from, to));
+          decos.push(Decoration.replace({ widget: new TableWidget(state.sliceDoc(from, to), from, web ? state.facet(previewContext) : null, web ? state.field(indexVersion, false) ?? 0 : 0), block: true }).range(from, to));
         } else {
           const a = state.doc.lineAt(from).number;
           const b = state.doc.lineAt(to).number;
@@ -681,10 +821,17 @@ function buildBlocks(state: EditorState): DecorationSet {
   return Decoration.set(decos, true);
 }
 
+/** Dispatched when notes were added to the index, so links are drawn again. */
+export const indexChanged = StateEffect.define<null>();
+const indexVersion = StateField.define<number>({
+  create: () => 0,
+  update: (v, tr) => (tr.effects.some((e) => e.is(indexChanged)) ? v + 1 : v),
+});
+
 const blockField = StateField.define<DecorationSet>({
   create: (s) => buildBlocks(s),
   update(value, tr) {
-    if (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state)) return buildBlocks(tr.state);
+    if (tr.docChanged || tr.selection || tr.effects.length || syntaxTree(tr.startState) !== syntaxTree(tr.state)) return buildBlocks(tr.state);
     return value;
   },
   provide: (f) => EditorView.decorations.from(f),
@@ -696,6 +843,7 @@ export interface LinkHandlers {
   openLink(target: string, subpath: string | undefined, side: boolean): void;
   openHref(href: string, side: boolean): void;
 }
+const linkHandlers = Facet.define<LinkHandlers, LinkHandlers>({ combine: (v) => v[0] });
 
 export function toggleTaskAt(view: EditorView, pos: number, addDoneDate: boolean, today: string): boolean {
   const line = view.state.doc.lineAt(pos);
@@ -718,6 +866,9 @@ export function toggleTaskAt(view: EditorView, pos: number, addDoneDate: boolean
 
 export function livePreview(handlers: LinkHandlers, getSettings: () => { addDoneDate: boolean }): Extension {
   return [
+    linkHandlers.of(handlers),
+    focusTracking,
+    indexVersion,
     inlinePlugin,
     blockField,
     // Copying text inside a quote gives the text, not its "> " Markdown.
@@ -725,9 +876,12 @@ export function livePreview(handlers: LinkHandlers, getSettings: () => { addDone
     EditorView.domEventHandlers({
       mousedown(e, view) {
         const t = e.target as HTMLElement;
+        // An embedded note is an editor of its own and has already handled the click.
+        if (t.closest('.cm-content') !== view.contentDOM) return false;
         const box = t.closest('.task-list-item-checkbox');
         if (box) {
           e.preventDefault();
+          if (view.state.readOnly) return true;
           const pos = view.posAtDOM(box);
           toggleTaskAt(view, pos, getSettings().addDoneDate, view.state.facet(previewContext).today());
           return true;
@@ -753,7 +907,7 @@ export function livePreview(handlers: LinkHandlers, getSettings: () => { addDone
           }
         }
         const block = t.closest('.vl-table td, .vl-table th, .vl-properties, .vl-table') as HTMLElement | null;
-        if (block?.dataset.pos) {
+        if (block?.dataset.pos && !view.state.readOnly) {
           e.preventDefault();
           const pos = Number(block.dataset.pos);
           view.dispatch({ selection: { anchor: Math.min(pos, view.state.doc.length) }, scrollIntoView: true });
@@ -762,11 +916,19 @@ export function livePreview(handlers: LinkHandlers, getSettings: () => { addDone
         }
         return false;
       },
+      click(e, view) {
+        // The browser ticks the box on click, whatever mousedown did. Nothing changes in a note that's only being read.
+        const box = (e.target as HTMLElement).closest('.task-list-item-checkbox');
+        if (!box || !view.state.readOnly || box.closest('.cm-content') !== view.contentDOM) return false;
+        e.preventDefault();
+        return true;
+      },
       keydown(e, view) {
         // Space on a focused checkbox (keyboard users).
         const t = e.target as HTMLElement;
         if ((e.key === ' ' || e.key === 'Enter') && t.classList?.contains('task-list-item-checkbox')) {
           e.preventDefault();
+          if (view.state.readOnly) return true;
           toggleTaskAt(view, view.posAtDOM(t), getSettings().addDoneDate, view.state.facet(previewContext).today());
           return true;
         }
