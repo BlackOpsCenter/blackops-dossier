@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { undo } from '@codemirror/commands';
+import { readFileSync } from 'node:fs';
 import type { HostMessage, NoteMeta, PreviewSettings, WebviewMessage } from '../src/core/protocol';
 import { applyChanges, diffLines, rebaseEdit } from '../src/core/textdiff';
 import { applyLineEdits, frameDocument, noteHref, NoteEditorFrame, safeHref } from '../src/web/host';
@@ -374,4 +375,14 @@ describe('note parts', () => {
       { key: 'b', values: ['q'], list: true },
     ]);
   });
+});
+
+// CodeMirror's built-in light colours are written as `.theme .cm-tooltip`: a rule of one class loses to them,
+// and a dark theme gets its light text on a near-white box.
+it.each(['media/dossier.css', 'src/web/web-editor.css'])('%s outranks the colours CodeMirror brings for its popups and find bar', (file) => {
+  const css = readFileSync(file, 'utf8').replace(/\/\*[^]*?\*\//g, '');
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(',').map((s) => s.trim()));
+  const popups = selectors.filter((s) => /\.cm-(tooltip|panel)/.test(s));
+  expect(popups.length).toBeGreaterThan(2);
+  expect(popups.filter((s) => !/^\.(cm-editor|markdown-source-view)/.test(s))).toEqual([]);
 });

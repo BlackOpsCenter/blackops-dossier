@@ -464,27 +464,29 @@ hr.vl-hr {
   font-size: 0.875em;
 }
 
-/* Search panel and autocomplete follow VS Code's colours */
-.cm-panels {
+/* Search panel and autocomplete follow VS Code's colours. CodeMirror's own light colours are two classes
+   deep, so these need .cm-editor in front or a dark theme gets white text on a white box. */
+.cm-editor .cm-panels {
   background: var(--vscode-editorWidget-background);
   color: var(--vscode-editorWidget-foreground, var(--text-normal));
   border-color: var(--background-modifier-border) !important;
 }
-.cm-tooltip {
+.cm-editor .cm-tooltip {
   background: var(--vscode-editorSuggestWidget-background, var(--background-secondary));
   color: var(--vscode-editorSuggestWidget-foreground, var(--text-normal));
   border: 1px solid var(--vscode-editorSuggestWidget-border, var(--background-modifier-border)) !important;
   border-radius: 4px;
 }
-.cm-tooltip-autocomplete ul li[aria-selected] {
+.cm-editor .cm-tooltip-autocomplete ul li[aria-selected] {
   background: var(--vscode-editorSuggestWidget-selectedBackground, var(--background-modifier-hover)) !important;
   color: var(--vscode-editorSuggestWidget-selectedForeground, inherit) !important;
 }
-.cm-panel input,
-.cm-panel button {
+.cm-editor .cm-panel input,
+.cm-editor .cm-panel button {
   font: inherit;
   color: inherit;
   background: var(--vscode-input-background);
+  background-image: none;
   border: 1px solid var(--vscode-input-border, var(--background-modifier-border));
   border-radius: 3px;
 }
