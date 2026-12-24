@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, a Projects panel for BlackOps brains, and a live 3D Brain Graph.",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -37,10 +37,7 @@
     "workspaceContains:**/*.md",
     "onView:dossier.projects",
     "workspaceContains:**/brain.json",
-    "workspaceContains:**/dossier.workspace.json",
-    "onCommand:dossier.dropToBlackOps",
-    "onCommand:dossier.setBlackOpsDropToken",
-    "onCommand:dossier.clearBlackOpsDropToken"
+    "workspaceContains:**/dossier.workspace.json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -177,27 +174,6 @@
         "command": "dossier.workspace.open",
         "title": "Open Work Workspace",
         "category": "Dossier"
-      },
-      {
-        "command": "dossier.dropToBlackOps",
-        "title": "Drop to BlackOps",
-        "category": "Dossier",
-        "icon": "$(export)"
-      },
-      {
-        "command": "dossier.setBlackOpsDropToken",
-        "title": "Set BlackOps Drop Token",
-        "category": "Dossier"
-      },
-      {
-        "command": "dossier.clearBlackOpsDropToken",
-        "title": "Clear BlackOps Drop Token",
-        "category": "Dossier"
-      },
-      {
-        "command": "dossier.skills.dropToBlackOps",
-        "title": "Draft a BlackOps Drop",
-        "category": "Dossier"
       }
     ],
     "menus": {
@@ -211,13 +187,6 @@
           "command": "dossier.openSource",
           "when": "activeCustomEditorId == dossier.preview",
           "group": "navigation@-10"
-        }
-      ],
-      "editor/context": [
-        {
-          "command": "dossier.dropToBlackOps",
-          "when": "resourceLangId == markdown || activeCustomEditorId == dossier.preview",
-          "group": "dossier@1"
         }
       ],
       "commandPalette": [
@@ -295,19 +264,9 @@
           "group": "1_skills@3"
         },
         {
-          "command": "dossier.skills.dropToBlackOps",
-          "when": "view == dossier.projects && dossier.skills.drop-to-blackops",
-          "group": "1_skills@4"
-        },
-        {
-          "command": "dossier.dropToBlackOps",
-          "when": "view == dossier.projects",
-          "group": "2_more@1"
-        },
-        {
           "command": "dossier.skills.run",
           "when": "view == dossier.projects",
-          "group": "2_more@2"
+          "group": "2_more@1"
         }
       ],
       "view/item/context": [
@@ -516,14 +475,6 @@
               "place": "menu"
             },
             {
-              "id": "drop-to-blackops",
-              "label": "Drop to BlackOps",
-              "prompt": "Draft a sanitized note I can drop one-way to my personal BlackOps brain. Before you write it, strip company names, client names, internal URLs, tickets, and proprietary code snippets. Show me the draft and stop. Do not send it anywhere. I will review it, then run Dossier: Drop to BlackOps.",
-              "send": true,
-              "place": "menu",
-              "newChat": true
-            },
-            {
               "id": "catchUp",
               "label": "Catch me up",
               "prompt": "Use the summarize-section skill to catch me up on the {project} project (section {section}).",
@@ -531,7 +482,7 @@
               "place": "project"
             }
           ],
-          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `newChat: true` starts a fresh chat for the prompt (End of day and Drop to BlackOps do by default). `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
+          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `newChat: true` starts a fresh chat for the prompt (End of day does by default). `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
           "items": {
             "type": "object",
             "required": [
@@ -541,7 +492,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "description": "Built-in ids: startDay, endDay, weeklyRollup, tidyBrain, logTranscript, drop-to-blackops, catchUp."
+                "description": "Built-in ids: startDay, endDay, weeklyRollup, tidyBrain, logTranscript, catchUp."
               },
               "label": {
                 "type": "string"

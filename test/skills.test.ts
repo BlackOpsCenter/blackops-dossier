@@ -23,7 +23,7 @@ afterEach(() => {
 describe('reading the skill buttons setting', () => {
   it('gives the defaults when the setting is not a list', () => {
     expect(readSkillButtons(undefined)).toBe(DEFAULT_SKILLS);
-    expect(readSkillButtons(DEFAULT_SKILLS).map((s) => s.id)).toEqual(['startDay', 'endDay', 'weeklyRollup', 'tidyBrain', 'logTranscript', 'drop-to-blackops', 'catchUp']);
+    expect(readSkillButtons(DEFAULT_SKILLS).map((s) => s.id)).toEqual(['startDay', 'endDay', 'weeklyRollup', 'tidyBrain', 'logTranscript', 'catchUp']);
   });
 
   it('keeps good entries, fills in ids and places, and drops the rest', () => {
@@ -42,7 +42,7 @@ describe('reading the skill buttons setting', () => {
   });
 
   it('starts End of day in a fresh chat unless the entry says otherwise, and lets any button opt in', () => {
-    expect(DEFAULT_SKILLS.filter((s) => s.newChat).map((s) => s.id)).toEqual(['endDay', 'drop-to-blackops']);
+    expect(DEFAULT_SKILLS.filter((s) => s.newChat).map((s) => s.id)).toEqual(['endDay']);
     const out = readSkillButtons([
       { id: 'endDay', label: 'End of day', prompt: 'Close the day.' },
       { id: 'endDay', label: 'Wrap up', prompt: 'Close it here.', newChat: false },
@@ -160,7 +160,6 @@ describe('panel wiring', () => {
       'dossier.skills.weeklyRollup': true,
       'dossier.skills.tidyBrain': true,
       'dossier.skills.logTranscript': true,
-      'dossier.skills.drop-to-blackops': true,
       'dossier.skills.catchUp': true,
       'dossier.skills.moreOnProject': false,
     });
@@ -187,7 +186,6 @@ describe('panel wiring', () => {
     for (const item of [...manifest.contributes.menus['view/title'], ...manifest.contributes.menus['view/item/context']]) {
       if (item.command.startsWith('dossier.work.')) continue; // the panel's edit buttons, tested in work.test.ts
       if (item.command === 'dossier.openBrainGraph') continue; // the Brain Graph, tested in graph.test.ts
-      if (item.command === 'dossier.dropToBlackOps') continue; // one-way drop, tested in drop.test.ts
       expect(declared.concat('dossier.projects.refresh')).toContain(item.command);
     }
 
@@ -195,6 +193,6 @@ describe('panel wiring', () => {
     await handlers.get('dossier.skills.catchUp')!({ kind: 'project', brain: views[0], project: views[0].projects[0] });
     const sent = exec.mock.calls.filter((c) => c[0] === CHAT_OPEN).map((c) => (c[1] as any).query);
     expect(sent).toEqual([skill('startDay').prompt, buildPrompt(skill('catchUp'), { project: 'Project Alpha', section: 'project-alpha' })]);
-    expect(exec.mock.calls.filter((c) => c[0] === 'setContext')).toHaveLength(8);
+    expect(exec.mock.calls.filter((c) => c[0] === 'setContext')).toHaveLength(7);
   });
 });

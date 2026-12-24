@@ -138,15 +138,11 @@ export const workspace = {
     return docs.get(uri.toString())!;
   },
   asRelativePath: (u: Uri) => u.path.replace(/^\/vault\//, ''),
-  getWorkspaceFolder: (u: Uri) => workspace.workspaceFolders.find((f) => u.path === f.uri.path || u.path.startsWith(f.uri.path + '/')),
 };
 
 export const window = {
-  activeTextEditor: undefined as unknown,
   showWarningMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
   showInformationMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
-  showErrorMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
-  showInputBox: async (..._a: unknown[]): Promise<unknown> => undefined,
   showQuickPick: async (..._a: unknown[]): Promise<unknown> => undefined,
   setStatusBarMessage: (..._a: unknown[]) => new Disposable(() => {}),
 };
