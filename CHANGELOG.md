@@ -2,11 +2,14 @@
 
 ## Unreleased
 
+- The Live Preview editor can also run in a web page (`npm run build:web`, `src/web/host.ts`). It draws the title and properties above the note, renders embeds, hover cards, callout icons and formatted table cells, and adds Obsidian's shortcuts, an outline, reading and source modes and a phone toolbar. It runs in a sandboxed frame with no network, so an Obsidian theme can only restyle the note. Nothing changes in VS Code: every new behaviour is off there.
+- One-way BlackOps drop: **Dossier: Drop to BlackOps** posts a reviewed note or selection to `https://www.blackopscenter.com/api/drop` with a write-only token. There's a pre-send preview, a 20 KB cap, and no read call. Store the token with **Dossier: Set BlackOps Drop Token** (SecretStorage) or in a gitignored `.env` as `BLACKOPS_DROP_TOKEN`. **Drop to BlackOps** in the Projects panel drafts a sanitized note first.
+
+## 0.7.1
+
 - Clicks and the arrow keys land on the right line below a table. The space above and below a drawn table wasn't counted, so each table pushed the caret a little further off, and typed text went into the wrong line. Properties at the top of a note had the same fault, and so did any theme that puts margins on a block. A picture that loads late in a short note no longer shifts the lines under it.
 - A click on a callout's title, a horizontal rule, a bullet or a task date puts the caret there. It used to do nothing.
 - Link suggestions after `[[`, the find bar and its buttons follow the theme again. In a dark theme they were drawn on CodeMirror's own near-white background, with light text on it.
-- The Live Preview editor can also run in a web page (`npm run build:web`, `src/web/host.ts`). It draws the title and properties above the note, renders embeds, hover cards, callout icons and formatted table cells, and adds Obsidian's shortcuts, an outline, reading and source modes and a phone toolbar. It runs in a sandboxed frame with no network, so an Obsidian theme can only restyle the note. Nothing changes in VS Code: every new behaviour is off there.
-- One-way BlackOps drop: **Dossier: Drop to BlackOps** posts a reviewed note or selection to `https://www.blackopscenter.com/api/drop` with a write-only token. There's a pre-send preview, a 20 KB cap, and no read call. Store the token with **Dossier: Set BlackOps Drop Token** (SecretStorage) or in a gitignored `.env` as `BLACKOPS_DROP_TOKEN`. **Drop to BlackOps** in the Projects panel drafts a sanitized note first.
 
 ## 0.7.0
 
