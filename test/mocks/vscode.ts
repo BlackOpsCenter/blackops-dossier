@@ -133,7 +133,10 @@ export const workspace = {
     for (const e of sorted) editDocument(docs.get(e.uri.toString())!, e.range, e.text);
     return true;
   },
-  fs: { readFile: async () => new Uint8Array() },
+  fs: {
+    readFile: async (_u: Uri): Promise<Uint8Array> => new Uint8Array(),
+    writeFile: async (_u: Uri, _content: Uint8Array): Promise<void> => undefined,
+  },
   async openTextDocument(uri: Uri) {
     return docs.get(uri.toString())!;
   },
@@ -148,6 +151,9 @@ export const window = {
   showErrorMessage: async (..._a: unknown[]): Promise<unknown> => undefined,
   showInputBox: async (..._a: unknown[]): Promise<unknown> => undefined,
   showQuickPick: async (..._a: unknown[]): Promise<unknown> => undefined,
+  withProgress: async (_o: unknown, run: (progress: unknown, token: { isCancellationRequested: boolean }) => Promise<unknown>): Promise<unknown> => run({}, { isCancellationRequested: false }),
+  showTextDocument: async (..._a: unknown[]): Promise<unknown> => undefined,
+  createTreeView: (_id: string, _o: unknown): Record<string, unknown> => ({ dispose() {} }),
   setStatusBarMessage: (..._a: unknown[]) => new Disposable(() => {}),
 };
 export const commands = {
@@ -156,7 +162,16 @@ export const commands = {
   registerCommand: (_id: string, _fn: (...a: any[]) => unknown) => new Disposable(() => {}),
 };
 export const languages = {};
-export const env = { clipboard: { writeText: async (_t: string): Promise<void> => undefined } };
+export const env = {
+  clipboard: { writeText: async (_t: string): Promise<void> => undefined },
+  openExternal: async (_u: unknown): Promise<boolean> => true,
+};
+export const ProgressLocation = { Notification: 15 };
+export class FileSystemError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
 export const ViewColumn = { Active: -1, Beside: -2 };
 
 // Tree view pieces, for the Projects panel.

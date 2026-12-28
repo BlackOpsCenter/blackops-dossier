@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
+- Dead Drop: move notes between this computer and BlackOps, both ways. A new panel signs in to BlackOps in the browser, pulls what you queued there into `inbox/blackops` as new files, and sends the notes you pick to a brain you allowed, after a confirmation that names them all. It asks once a day how much is waiting and never pulls or sends by itself. Off until you sign in.
 - Properties show a value that runs over several lines as its text. A block written as `goal: >-` showed only `>-`, its lines could turn into pills, and a quote or list that went on to the next line was cut off. A value with a structure of its own shows as it's written.
 - Titles, aliases and the Projects panel read such values too. Changing or removing a repo, branch, PR or key note there replaces the whole value: it used to leave the other lines of a block behind. Nested values aren't changed from the panel.
 - The Live Preview editor can also run in a web page (`npm run build:web`, `src/web/host.ts`). It draws the title and properties above the note, renders embeds, hover cards, callout icons and formatted table cells, and adds Obsidian's shortcuts, an outline, reading and source modes and a phone toolbar. It runs in a sandboxed frame with no network, so an Obsidian theme can only restyle the note. Nothing changes in VS Code: every new behaviour is off there.
-- One-way BlackOps drop: **Dossier: Drop to BlackOps** posts a reviewed note or selection to `https://www.blackopscenter.com/api/drop` with a write-only token. There's a pre-send preview, a 20 KB cap, and no read call. Store the token with **Dossier: Set BlackOps Drop Token** (SecretStorage) or in a gitignored `.env` as `BLACKOPS_DROP_TOKEN`. **Drop to BlackOps** in the Projects panel drafts a sanitized note first.
 
 ## 0.7.1
 
