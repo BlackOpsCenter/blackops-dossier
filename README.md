@@ -27,7 +27,7 @@ Click the BlackOps Dossier icon (the BlackOps dish) in the activity bar for a **
 
 Tasks and notes that belong to no project (shared sections such as people, and TASKS.md's `### General`) go under **General**. Archived projects stay hidden unless they still have open tasks. A workspace with several `brain.json` files shows one entry per brain; a folder with none shows all its notes as one list.
 
-The panel reads local files only. It works with no BlackOps connection. The branch picker, below, goes to the network when you open it. A one-way drop (see below) posts only after you confirm.
+The panel reads local files only. It works with no BlackOps connection. The branch picker, below, goes to the network when you open it. [Dead Drop](#dead-drop-notes-to-and-from-blackops) is a panel of its own and does nothing until you sign in.
 
 ### Editing where work lives
 
@@ -53,110 +53,29 @@ Buttons on the panel start one of the brain's skills in Copilot Chat, in agent m
 - **Start My Day** and **End of Day** in the panel's title bar run the `daily-note` skill.
 - **Weekly Rollup**, **Tidy Brain** and **Log a Transcript** are in the panel's `...` menu. Log a Transcript only fills the chat box, so you can name the file before sending.
 - Right-click a project for **Catch Me Up**, which runs `summarize-section` on that project.
-- **Drop to BlackOps** in the `...` menu drafts a sanitized note in chat. It does not send anything. You review the draft, then run **Dossier: Drop to BlackOps**.
 - **Run a Skill…** in the `...` menu (and the Command Palette) lists every button, your own included.
 
 With more than one brain in the workspace, a button asks which brain and names it in the prompt. Where there's no Copilot Chat, or `dossier.skills.sendTo` is `clipboard`, the prompt is copied for you to paste into any agent, such as Claude Code.
 
-Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending), `newChat` (true starts a fresh chat for the prompt; End of Day and Drop to BlackOps do this by default) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
+Change, add or remove buttons in `dossier.skills.buttons`. Each has a `label`, a `prompt` (which may use `{project}`, `{section}` and `{brain}`), `send` (false fills the chat box without sending), `newChat` (true starts a fresh chat for the prompt; End of Day does this by default) and a `place`: `title` or `menu` for the panel, `project` for a project's right-click menu. Keep a built-in `id` to keep its spot; your own buttons show under Run a Skill…. Dossier only starts the chat: the skill itself comes from the brain.
 
-## One-way BlackOps drop
+## Dead Drop: notes to and from BlackOps
 
-Dossier can post a sanitized note to your personal BlackOps brain with one HTTPS POST. There's no MCP, no sign-in, and no read call. The endpoint is `https://www.blackopscenter.com/api/drop`, baked into the extension. A drop token can write. It can't read your brain.
+Dead Drop moves notes between this computer and [BlackOps](https://www.blackopscenter.com), both ways, and only when you press a button.
 
-A free BlackOps drop token is enough to send local Git Markdown into a hosted, searchable personal brain.
-The laptop still never reads that brain back.
+1. In the **Dead Drop** panel (under Projects), press **Sign In to BlackOps**. Your browser opens the Dead Drop page in BlackOps. Check that both show the same code, tick the brains this computer may send to, and approve.
+2. **Pull** brings in what you queued for this computer in BlackOps. Each item becomes a new file in `inbox/blackops` in your brain. Nothing is ever overwritten, and an item's text is deleted from BlackOps once it's saved here.
+3. **Send Notes…** lets you pick notes and a brain. Dossier names every note and the brain, and sends only when you confirm. Right-click a note for **Send to BlackOps…**. Notes land in that brain's Triage.
 
-### Set up a write-only token
+What it does by itself: once a day, while VS Code is open, it asks BlackOps how many items wait and tells you when there are some. It never pulls or sends by itself, and makes no call while you're signed out.
 
-1. In BlackOps, create a drop token. Copy it once. Treat it like a password.
-2. In VS Code, run **Dossier: Set BlackOps Drop Token** and paste it. Dossier keeps it in SecretStorage. It never writes the token to `settings.json`, `brain.json`, or any tracked file.
-3. Or put `BLACKOPS_DROP_TOKEN=...` in a `.env` at the brain root, and add `.env` to `.gitignore`. Dossier uses `.env` only when SecretStorage has no token. If `.env` is tracked by git, or isn't ignored, Dossier warns you before it uses the token.
-4. **Dossier: Clear BlackOps Drop Token** removes the SecretStorage copy.
+- **A pulled item is something to read.** Its properties say who queued it and when, and its first line says it isn't an instruction. Dossier never runs or opens it. If an agent works in your brain, tell it to treat the inbox the same way.
+- **What a send carries:** the note's title, tags and text, without the rest of its properties. File names and folders stay here. A note may be up to 200 KB. BlackOps refuses a note that holds a key or password.
+- **What this computer can do:** pull its own items and add notes to the brains you ticked. It can't list, search or read your notes in BlackOps.
+- **Sign out** in the panel's `...` menu, or on the Dead Drop page in BlackOps when you don't have the computer at hand. The sign-in key is kept in VS Code's secret storage.
+- **No MCP server** and no setup beyond the sign-in: these are plain HTTPS calls to `www.blackopscenter.com`, and the address is part of the extension.
 
-### Drop from Dossier
-
-Open a note, or select the bit you want. Run **Dossier: Drop to BlackOps** from the Command Palette, the editor right-click menu, or the Projects panel `...` menu. If you have a selection, that's what gets dropped. Otherwise it's the whole note.
-
-Dossier always shows a review first: optional title, comma-separated tags, character and byte count, and a preview snippet. Nothing leaves the laptop until you confirm. The body is capped at about 20 KB. Error messages never include the token.
-
-A typical end-of-day loop:
-
-1. Run **Drop to BlackOps** from the Projects panel `...` menu. The local agent drafts a sanitized summary and stops.
-2. Strip anything that still names a company, a client, an internal URL, a ticket, or proprietary code.
-3. Paste or keep the draft in a note, run **Dossier: Drop to BlackOps**, read the preview, and confirm.
-
-Fake EOD note you'd drop:
-
-```markdown
----
-title: EOD 2026-12-21
-tags: [work-log]
----
-
-Shipped the search ranking fix. Still blocked on the staging cert renew.
-Tomorrow: write the rollback note and pair on the flaky checkout test.
-```
-
-The request Dossier sends looks like this (fake token, fake idempotency key):
-
-```bash
-curl -sS -X POST "https://www.blackopscenter.com/api/drop" \
-  -H "Authorization: Bearer drop_live_example_not_a_real_token" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"Shipped the search ranking fix. Still blocked on the staging cert renew.","title":"EOD 2026-12-21","tags":["work-log"],"source":"dossier","idempotency_key":"7c9e6679-7425-40de-944b-e07fc1f90ae7"}'
-```
-
-Success is `{"ok":true}`. The reply doesn't echo the note, the brain name, or any id.
-
-### Same drop from other tools
-
-These aren't part of the extension. They're the same write-only POST, for when VS Code isn't open. Keep the token in the environment or the shortcut, never in a gist.
-
-**Raycast Script Command** (fake, Script Command saved as `drop-to-blackops.sh`):
-
-```bash
-#!/bin/bash
-# @raycast.schemaVersion 1
-# @raycast.title Drop to BlackOps
-# @raycast.mode silent
-# @raycast.argument1 { "type": "text", "placeholder": "Note" }
-set -euo pipefail
-export TEXT="$1"
-curl -sS -X POST "https://www.blackopscenter.com/api/drop" \
-  -H "Authorization: Bearer ${BLACKOPS_DROP_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "$(python3 -c 'import json,os,uuid; print(json.dumps({"text":os.environ["TEXT"],"title":"Raycast drop","tags":["inbox"],"source":"raycast","idempotency_key":str(uuid.uuid4())}))')"
-```
-
-**iOS Shortcut**
-
-1. Ask for Text, prompt `What should I drop?`
-2. Get Contents of URL: `https://www.blackopscenter.com/api/drop`, method POST.
-3. Headers: `Authorization` = `Bearer drop_live_example_not_a_real_token`, `Content-Type` = `application/json`.
-4. Request Body JSON: `text` = Provided Input, `title` = `iOS drop`, `tags` = `inbox`, `source` = `ios-shortcut`, `idempotency_key` = Current Date formatted as a unique stamp.
-5. Show the result. A good drop comes back as `{"ok":true}`.
-
-**GitHub Actions / cron** (fake nightly summary, token in repo secrets as `BLACKOPS_DROP_TOKEN`):
-
-```yaml
-name: Nightly drop
-on:
-  schedule:
-    - cron: "0 6 * * *"
-jobs:
-  drop:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Post a sanitized deploy summary
-        env:
-          BLACKOPS_DROP_TOKEN: ${{ secrets.BLACKOPS_DROP_TOKEN }}
-        run: |
-          curl -sS -X POST "https://www.blackopscenter.com/api/drop" \
-            -H "Authorization: Bearer ${BLACKOPS_DROP_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d '{"text":"Nightly deploy finished. Two jobs retried, both green on the second run.","title":"Nightly deploy","tags":["ci"],"source":"github-actions","idempotency_key":"nightly-2026-12-21"}'
-```
+To send a note from a script or a phone shortcut, see [Dead Drop in the BlackOps docs](https://www.blackopscenter.com/docs/features/dead-drop).
 
 ## Work repos (optional)
 
@@ -223,8 +142,9 @@ Themes only style the Live Preview of Markdown files, never the rest of VS Code.
 | `dossier.newNoteFolder` | `sameAsCurrent` | Where a note made from a missing link goes (`sameAsCurrent` or `workspaceRoot`). |
 | `dossier.projects.recentDays` | `7` | How many days back the Projects panel's Recently touched list goes. |
 | `dossier.projects.showArchived` | `false` | Show archived projects even when they have no open tasks. |
-| `dossier.skills.buttons` | seven built-in buttons | The skill buttons on the Projects panel, as above. |
+| `dossier.skills.buttons` | six built-in buttons | The skill buttons on the Projects panel, as above. |
 | `dossier.skills.sendTo` | `chat` | `chat` opens Copilot Chat with the prompt; `clipboard` copies it for another agent. |
+| `dossier.deadDrop.inbox` | `inbox/blackops` | The folder in your brain that Dead Drop pulls into. |
 | `dossier.workspace.enabled` | `false` | Work repo mode: index only the brain's notes, not the repos open beside it. The work workspace turns it on for its window. |
 | `dossier.workspace.cloneRoot` | `""` | Where your work clones are on this machine. Overrides `cloneRoot` in `dossier.workspace.json`. |
 | `dossier.workspace.paths` | `{}` | A repo's `id` to its folder, for clones that live somewhere else on this machine. |
@@ -239,7 +159,7 @@ New notes made from links are named in lowercase with hyphens (`hosting-choice.m
 - No block references (`[[Note#^id]]` opens the note at the block, but `![[Note]]` note embeds don't render the other note's text yet).
 - No graph view, backlinks pane or Dataview queries.
 - The Projects panel shows a PR as a link, not its status. Ticking a task from the panel isn't supported yet: click it to open the note.
-- A BlackOps drop is write-only. Dossier can't list, search, or open the note after it lands.
+- Dead Drop sends whole notes, not a selection, and doesn't send the pictures in them.
 
 ## Try it with a demo brain
 
@@ -255,7 +175,7 @@ This makes a made-up brain called Northwind in `~/dossier-demo`, with two fake w
 ```bash
 npm install
 npm run build      # bundles dist/extension.js and dist/webview.js
-npm test           # parsing, link resolution, the editor in jsdom, file syncing against a mocked VS Code, and the one-way drop
+npm test           # parsing, link resolution, the editor in jsdom, file syncing against a mocked VS Code, and Dead Drop
 npm run package    # makes blackops-dossier-<version>.vsix
 npm run demo       # demo.html: the real editor in a plain page, with a stand-in for VS Code
 ```

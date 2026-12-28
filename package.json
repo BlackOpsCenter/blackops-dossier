@@ -2,7 +2,7 @@
   "name": "blackops-dossier",
   "displayName": "BlackOps Dossier: Live Preview for Markdown",
   "description": "Obsidian-compatible live preview editing for Markdown in VS Code: clickable tasks, wiki links that resolve by title, theme.css support, a Projects panel for BlackOps brains, and a live 3D Brain Graph.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "publisher": "blackopscenter",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -37,10 +37,7 @@
     "workspaceContains:**/*.md",
     "onView:dossier.projects",
     "workspaceContains:**/brain.json",
-    "workspaceContains:**/dossier.workspace.json",
-    "onCommand:dossier.dropToBlackOps",
-    "onCommand:dossier.setBlackOpsDropToken",
-    "onCommand:dossier.clearBlackOpsDropToken"
+    "workspaceContains:**/dossier.workspace.json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -179,25 +176,42 @@
         "category": "Dossier"
       },
       {
-        "command": "dossier.dropToBlackOps",
-        "title": "Drop to BlackOps",
-        "category": "Dossier",
-        "icon": "$(export)"
+        "command": "dossier.deadDrop.signIn",
+        "title": "Sign In to BlackOps",
+        "category": "Dossier Dead Drop"
       },
       {
-        "command": "dossier.setBlackOpsDropToken",
-        "title": "Set BlackOps Drop Token",
-        "category": "Dossier"
+        "command": "dossier.deadDrop.check",
+        "title": "Check Now",
+        "category": "Dossier Dead Drop",
+        "icon": "$(refresh)"
       },
       {
-        "command": "dossier.clearBlackOpsDropToken",
-        "title": "Clear BlackOps Drop Token",
-        "category": "Dossier"
+        "command": "dossier.deadDrop.pull",
+        "title": "Pull",
+        "category": "Dossier Dead Drop",
+        "icon": "$(cloud-download)"
       },
       {
-        "command": "dossier.skills.dropToBlackOps",
-        "title": "Draft a BlackOps Drop",
-        "category": "Dossier"
+        "command": "dossier.deadDrop.send",
+        "title": "Send Notes…",
+        "category": "Dossier Dead Drop",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "dossier.deadDrop.sendThis",
+        "title": "Send to BlackOps…",
+        "category": "Dossier Dead Drop"
+      },
+      {
+        "command": "dossier.deadDrop.openPage",
+        "title": "Open Dead Drop Page",
+        "category": "Dossier Dead Drop"
+      },
+      {
+        "command": "dossier.deadDrop.signOut",
+        "title": "Sign Out",
+        "category": "Dossier Dead Drop"
       }
     ],
     "menus": {
@@ -215,8 +229,8 @@
       ],
       "editor/context": [
         {
-          "command": "dossier.dropToBlackOps",
-          "when": "resourceLangId == markdown || activeCustomEditorId == dossier.preview",
+          "command": "dossier.deadDrop.sendThis",
+          "when": "dossier.deadDrop.signedIn && (resourceLangId == markdown || activeCustomEditorId == dossier.preview)",
           "group": "dossier@1"
         }
       ],
@@ -256,6 +270,26 @@
         {
           "command": "dossier.work.remove",
           "when": "false"
+        },
+        {
+          "command": "dossier.deadDrop.sendThis",
+          "when": "false"
+        },
+        {
+          "command": "dossier.deadDrop.check",
+          "when": "dossier.deadDrop.signedIn"
+        },
+        {
+          "command": "dossier.deadDrop.pull",
+          "when": "dossier.deadDrop.signedIn"
+        },
+        {
+          "command": "dossier.deadDrop.send",
+          "when": "dossier.deadDrop.signedIn"
+        },
+        {
+          "command": "dossier.deadDrop.signOut",
+          "when": "dossier.deadDrop.signedIn"
         }
       ],
       "view/title": [
@@ -295,19 +329,24 @@
           "group": "1_skills@3"
         },
         {
-          "command": "dossier.skills.dropToBlackOps",
-          "when": "view == dossier.projects && dossier.skills.drop-to-blackops",
-          "group": "1_skills@4"
-        },
-        {
-          "command": "dossier.dropToBlackOps",
-          "when": "view == dossier.projects",
-          "group": "2_more@1"
-        },
-        {
           "command": "dossier.skills.run",
           "when": "view == dossier.projects",
           "group": "2_more@2"
+        },
+        {
+          "command": "dossier.deadDrop.check",
+          "when": "view == dossier.deadDrop && dossier.deadDrop.signedIn",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dossier.deadDrop.openPage",
+          "when": "view == dossier.deadDrop",
+          "group": "1_page@1"
+        },
+        {
+          "command": "dossier.deadDrop.signOut",
+          "when": "view == dossier.deadDrop && dossier.deadDrop.signedIn",
+          "group": "2_out@1"
         }
       ],
       "view/item/context": [
@@ -355,6 +394,13 @@
           "command": "dossier.work.remove",
           "when": "view == dossier.projects && viewItem =~ /^(workField|keyNote)$/",
           "group": "1_edit@4"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "dossier.deadDrop.sendThis",
+          "when": "dossier.deadDrop.signedIn && resourceLangId == markdown",
+          "group": "dossier@1"
         }
       ]
     },
@@ -516,14 +562,6 @@
               "place": "menu"
             },
             {
-              "id": "drop-to-blackops",
-              "label": "Drop to BlackOps",
-              "prompt": "Draft a sanitized note I can drop one-way to my personal BlackOps brain. Before you write it, strip company names, client names, internal URLs, tickets, and proprietary code snippets. Show me the draft and stop. Do not send it anywhere. I will review it, then run Dossier: Drop to BlackOps.",
-              "send": true,
-              "place": "menu",
-              "newChat": true
-            },
-            {
               "id": "catchUp",
               "label": "Catch me up",
               "prompt": "Use the summarize-section skill to catch me up on the {project} project (section {section}).",
@@ -531,7 +569,7 @@
               "place": "project"
             }
           ],
-          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `newChat: true` starts a fresh chat for the prompt (End of day and Drop to BlackOps do by default). `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
+          "markdownDescription": "Skill buttons in the Projects panel. Each starts a brain skill in chat. `prompt` may use `{project}`, `{section}` and `{brain}`. `send: false` fills the chat box without sending. `newChat: true` starts a fresh chat for the prompt (End of day does by default). `place`: `title` and `menu` show in the panel (the built-in ones on their own, your own under **Run a Skill…**), `project` on a project's right-click menu. Keep a built-in `id` to keep its button; remove the entry to hide it.",
           "items": {
             "type": "object",
             "required": [
@@ -541,7 +579,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "description": "Built-in ids: startDay, endDay, weeklyRollup, tidyBrain, logTranscript, drop-to-blackops, catchUp."
+                "description": "Built-in ids: startDay, endDay, weeklyRollup, tidyBrain, logTranscript, catchUp."
               },
               "label": {
                 "type": "string"
@@ -591,6 +629,11 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "In work repo mode, also index the repos' Markdown so you can link to it from the brain. Off keeps repo READMEs and templates out of tasks and pickers."
+        },
+        "dossier.deadDrop.inbox": {
+          "type": "string",
+          "default": "inbox/blackops",
+          "markdownDescription": "The folder Dead Drop puts pulled notes in, inside your brain (or workspace folder). Add it to `.gitignore` if they shouldn't be committed."
         }
       }
     },
@@ -610,6 +653,12 @@
           "name": "Projects",
           "icon": "media/dossier-activity.svg",
           "contextualTitle": "BlackOps Dossier"
+        },
+        {
+          "id": "dossier.deadDrop",
+          "name": "Dead Drop",
+          "icon": "media/dossier-activity.svg",
+          "contextualTitle": "BlackOps Dossier"
         }
       ]
     },
@@ -617,6 +666,16 @@
       {
         "view": "dossier.projects",
         "contents": "No Markdown notes in this workspace yet.\nOpen a folder of notes, or a brain made with the [open brain format](https://github.com/BlackOpsCenter/blackops-brain-format)."
+      },
+      {
+        "view": "dossier.deadDrop",
+        "when": "!dossier.deadDrop.signedIn",
+        "contents": "Pull what you sent to this computer from BlackOps, and send notes from here to a brain.\n[Sign In to BlackOps](command:dossier.deadDrop.signIn)\nNothing is pulled or sent until you press a button. [How it works](https://www.blackopscenter.com/docs/features/dead-drop)"
+      },
+      {
+        "view": "dossier.deadDrop",
+        "when": "dossier.deadDrop.signedIn",
+        "contents": "[$(cloud-download) Pull](command:dossier.deadDrop.pull)\n[$(cloud-upload) Send Notes…](command:dossier.deadDrop.send)"
       }
     ],
     "jsonValidation": [

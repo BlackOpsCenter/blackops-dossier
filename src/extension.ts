@@ -9,7 +9,7 @@ import { registerSkillButtons } from './skillButtons';
 import { registerWorkEditing } from './workEditor';
 import { registerBrainGraph } from './graphPanel';
 import { registerWorkRepos } from './workRepos';
-import { registerDrop } from './drop';
+import { registerDeadDrop } from './deadDrop';
 import type { LinePos } from './core/protocol';
 
 const SCHEMES = new Set(['file', 'vscode-remote', 'vscode-vfs', 'untitled']);
@@ -129,8 +129,8 @@ export function activate(context: vscode.ExtensionContext): void {
   // Work repos (opt-in): the repos a brain's work happens in, opened beside it.
   registerWorkRepos(context, projects);
 
-  // One-way BlackOps drop: write-only HTTPS POST after an explicit review.
-  registerDrop(context, { preview: provider, projects });
+  // Dead Drop: pull what waits in BlackOps, send picked notes to a brain.
+  registerDeadDrop(context, { vault, projects, openNote: () => provider.active?.document.uri });
 }
 
 export function deactivate(): void {}
